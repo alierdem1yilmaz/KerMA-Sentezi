@@ -1,9 +1,61 @@
 # KerMA Sentez Optimizasyonu
 
-Keratin metakrilat (KerMA) sentezinde koşul → metakrilasyon derecesi ilişkisini
-Gauss süreci regresyonu (GSR) ile modelleyen ve proje kriterlerini (derece ≥ %55,
-basma modülü ≥ 15 kPa) karşılayacak koşulları öneren kod.
-
+Keratin metakrilat (KerMA) sentezinde koşul → metakrilasyon derecesi ilişkisini Gauss süreci
+regresyonu (GSR) ile modelleyen ve proje kriterlerini karşılayacak koşulları öneren kod.
 Model ve veri kuralları `KerMA_egitim_verisi_v3` belgesinin Bölüm 0, 1, 11 ve 13'üne dayanır.
 
-Kurulum ve kullanım ayrıntıları model kodu eklendikçe güncellenecektir.
+## Kurulum
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+```
+
+Veri dosyaları `cikti/` klasöründe olmalıdır: `KerMA_sentez_v3.csv`, `KerMA_hidrojel_v3.csv`,
+`KerMA_hedefler_v3.csv`. (Repo herkese açıkken veri dosyaları repoda tutulmuyor.)
+
+## Çalıştırma
+
+```bash
+.venv/bin/python kerma_model.py                 # TNBS derecesi, ilk tur arama
+.venv/bin/python kerma_model.py --yontem NMR    # NMR derecesi için ayrı model (K7)
+.venv/bin/python kerma_model.py --aktif reaktif_ml_g,ph_kontrol_kod,ph,sicaklik_c,sure_saat
+```
+
+Çıktılar `sonuclar/` klasörüne yazılır:
+
+| dosya | içerik |
+|---|---|
+| `rapor.md` | özet rapor |
+| `d_plani_tahminleri.csv` | D1-D6 için μ ± σ, %95 aralık, P(derece ≥ 55) |
+| `guvenilir_oneriler.csv` | Bölüm 1 optimumuna göre en güvenilir 5 koşul |
+| `sonraki_deneyler.csv` | kısıtlı beklenen iyileşmeyle önerilen 3 deney |
+| `loo_dogrulama.csv` | birini dışarıda bırak doğrulaması |
+| `veri_kategorileri.csv` | her veri satırının kategorisi ve gerekçesi |
+| `model_parametreleri.json` | öncül ve GSR hiperparametreleri |
+
+## Kendi deney verisini ekleme (L satırları)
+
+1. `kendi_veri/KerMA_L_sablon.csv` dosyasını `kendi_veri/KerMA_L_satirlari.csv` olarak kopyalayın.
+2. Her bağımsız sentez partisi için bir satır ekleyin. TNBS ve NMR dereceleri ayrı sütunlardadır;
+   ölçülmeyeni boş bırakın (boş değer asla doldurulmaz).
+3. Başarısız denemeleri de yazın; satır silmeyin.
+4. `.venv/bin/python kerma_model.py` komutunu yeniden çalıştırın.
+
+En az 10 L satırı olduğunda uzunluk ölçekleri ve genlik veriden öğrenilir. Aynı koşulda tekrarlanan
+partiler parti SD'sini (σ ≈ 5 öncülü) günceller.
+
+## Model
+
+```
+derece(x) = m(x) + f(x) + ε
+m(x): Hill doygunluk eğrisi Dmax / (1 + (K / mL_g)^n)
+      biçim (n): jelatin görevleri S2 + S3; KerMA seviye ve ölçeği (Dmax, K): A01, A04, A06 (yalnız öncül)
+f(x): Matérn 5/2 ARD GSR (scikit-learn çekirdeği); ölçekler S3'ten aktarılır veya alan bilgisinden
+ε   : parti gürültüsü σ ≈ 5 puan (K8)
+```
+
+Öncül parametrelerinin belirsizliği kovaryansa `J Σθ Jᵀ` olarak eklenir; veri geldikçe o da daralır.
+Öneri, Bölüm 1 optimumuna göre kısıtlı beklenen iyileşmeyle yapılır: P(derece ≥ 55) ≥ 0,95 iken en az MAA.
+
+Kodda `VARSAYIM` diye işaretli değerler kaynakta yoktur; doğrulanmamış başlangıç değerleridir.
