@@ -42,6 +42,15 @@ Veri dosyaları `cikti/` klasöründe olmalıdır: `KerMA_sentez_v3.csv`, `KerMA
 3. Başarısız denemeleri de yazın; satır silmeyin.
 4. `.venv/bin/python kerma_model.py` komutunu yeniden çalıştırın.
 
+### Hidrojel testleri (Q satırları)
+
+`kendi_veri/KerMA_Q_sablon.csv` → `kendi_veri/KerMA_Q_satirlari.csv`. Her satırda `kerma_partisi`
+sütunu ilgili L satırının `id`'sini, `test` sütunu `Q1` veya `Q2` değerini taşır.
+
+- **Q1** (GelMA/KerMA 32/8, H04 koşulları): H-2 kriterinin (≥ 15 kPa) değerlendirildiği test.
+- **Q2** (yalnız KerMA %20, LAP %0,25, 405 nm, 12 mW/cm², 90 s): Aşama B modelinin eğitim verisi.
+  En az 8 Q2 satırı olunca derece → basma modülü GSR'si kurulur.
+
 En az 10 L satırı olduğunda uzunluk ölçekleri ve genlik veriden öğrenilir. Aynı koşulda tekrarlanan
 partiler parti SD'sini (σ ≈ 5 öncülü) günceller.
 

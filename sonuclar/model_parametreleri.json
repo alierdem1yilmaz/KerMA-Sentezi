@@ -114,5 +114,15 @@
   },
   "MAA_referans": 0.362,
   "MAA_referans_kaynak": "model tahmini (gözlenmiş uygun koşul yok)",
-  "asama_b": "modellenmedi: Q testi verisi yok (P = 1 kabul edildi)"
+  "asama_b": {
+    "kriter_testi": "Q1",
+    "egitim_testi": "Q2",
+    "p_basma_Q1": 0.9997657818010018,
+    "Q1_log_ort": 4.499809670330265,
+    "Q1_log_sd": 0.5121969142940493,
+    "Q1_kaynak": "H04 tek ölçümü (90 ± 10 kPa; KerMA derecesi bilinmiyor) + VARSAYIM log-SD 0.5; Q1 verisi yok",
+    "Q2_satir": 0,
+    "Q2_not": "Q2 GSR'si kurulmadı: dereceye bağlanmış Q2 satırı 0 < 8 (Bölüm 13: o zamana kadar kural tabanlı, K18-K20)",
+    "Q2_loo_log": null
+  }
 }
