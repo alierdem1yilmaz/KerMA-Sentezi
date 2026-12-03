@@ -20,7 +20,7 @@ Veri dosyaları `cikti/` klasöründe olmalıdır: `KerMA_sentez_v3.csv`, `KerMA
 .venv/bin/python kerma_model.py                 # TNBS derecesi, ilk tur arama
 .venv/bin/python kerma_model.py --yontem NMR    # NMR derecesi için ayrı model (K7)
 .venv/bin/python kerma_model.py --aktif reaktif_ml_g,ph_kontrol_kod   # yalnız MAA ve pH kontrolü aranır
-.venv/bin/python kerma_model.py --haric A04     # bir destekleyici satırı öncülden çıkar
+.venv/bin/python kerma_model.py --haric ""      # A04 dahil bütün destekleyici satırlarla (karşılaştırma)
 ```
 
 Varsayılan aramada MAA miktarı, pH kontrol biçimi, sıcaklık ve süre değişir.
@@ -62,7 +62,8 @@ partiler parti SD'sini (σ ≈ 5 öncülü) günceller.
 ```
 derece(x) = m(x) + f(x) + ε
 m(x): Hill(x_etkin) · (1 − e^(−t/τ))   (mekanistik öncül)
-      Hill = Dmax / (1 + (K / x)^n); biçim (n): jelatin S2 + S3; Dmax, K: A01, A04, A06 (yalnız öncül)
+      Hill = Dmax / (1 + (K / x)^n); biçim (n): jelatin S2 + S3; Dmax, K: A01, A06 (yalnız öncül;
+      A04 derecesi doğrulanamadığı için çıkarıldı)
       τ: süre kinetiği (Shirahama 2016); x_etkin = x / (1 + c·max(asit yükü − 0,5, 0)) yalnız başta pH ayarında,
       c: Lee 2015 + MAR B01/B02 kalibrasyonu. Ayrıntı: literatur_taramasi.md
 f(x): Matérn 5/2 ARD GSR (scikit-learn çekirdeği); ölçekler S3'ten aktarılır veya alan bilgisinden

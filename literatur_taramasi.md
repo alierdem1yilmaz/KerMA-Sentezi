@@ -22,8 +22,8 @@ dosyayı okur.
    Hoch ve ark.'nın **jelatin** sonucunun alıntısıdır. PDF'teki "Bedir 2024: derece bildirilmemiş" notu doğrudur.
 2. **Jiang 2026'daki KerMA ≈%80 (NMR) değeri kendi ölçümü olmayabilir.** Metin "methacryloyl substitution was
    ≈80% by 1H NMR [25]" diyor; [25] numaralı kaynak Bedir 2024'tür ve bu kaynakta KerMA derecesi yoktur.
-   Değer büyük olasılıkla jelatin sonucunun yanlış aktarımıdır. A04 satırı öncülde yüksek MAA'daki iki
-   dayanaktan biridir; çıkarılırsa en düşük güvenli MAA 0,33'ten 0,44 mL/g'ye yükselir (ekip kararı bekleniyor).
+   Değer büyük olasılıkla jelatin sonucunun yanlış aktarımıdır. **Ekip kararı (2026-12-03): A04 öncülden
+   çıkarıldı.** Böylece en düşük güvenli MAA 0,33'ten 0,44 mL/g'ye yükseldi; öncül artık A01 ve A06'ya dayanıyor.
    Aynı makalenin GelMA ≈%73 değeri de ([24], Nichol 2010) alıntıdır (B15).
 3. **Akdağ 2026:** Beş formülasyonun aralığı %49-63; derece keratin ve MAA derişimiyle artıyor. Diğer
    dört formülasyonun koşulları ek tablolarda, erişilemedi.

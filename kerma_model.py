@@ -9,7 +9,8 @@ Model özeti
 derece(x) = m(x) + f(x) + ε
   m(x) : öncül ortalama, Hill doygunluk eğrisi  m = Dmax / (1 + (K / mL_g)^n)
          - eğri BİÇİMİ (n) S2 (jelatin/KB/TNBS) ve S3 (jelatin/DPBS/NMR) görevlerinden öğrenilir
-         - KerMA SEVİYE ve ÖLÇEĞİ (Dmax, K) destekleyici S1 satırlarından (A01, A04, A06) kestirilir
+         - KerMA SEVİYE ve ÖLÇEĞİ (Dmax, K) destekleyici S1 satırlarından (A01, A06) kestirilir;
+           A04 öncülden çıkarıldı (derecesi doğrulanamadı, bkz. DESTEKLEYICI_HARIC)
          - parametre belirsizliği (Dmax, K, n) kovaryans çekirdeği olarak modele girer,
            böylece kendi veriniz geldikçe bu belirsizlik de daralır
   f(x) : GSR artığı, Matérn 5/2 (ARD); uzunluk ölçekleri S3 görevinden aktarılır veya
@@ -100,7 +101,13 @@ DESTEKLEYICI_EK_SD = {
     "A06": (8.0, "ölçüm yöntemi bilinmiyor, özgün metinle doğrulanmadı, PBS, tiyol bloklama"),
 }
 DESTEKLEYICI_VARSAYILAN_EK_SD = 8.0
-DESTEKLEYICI_HARIC: tuple[str, ...] = ()  # öncülden çıkarılacak destekleyici satırlar (--haric ile)
+# Öncülden çıkarılan destekleyici satırlar ve gerekçeleri. Komut satırında --haric bunun yerine geçer;
+# --haric "" hiçbir satırı çıkarmaz (karşılaştırma için).
+DESTEKLEYICI_HARIC: dict[str, str] = {
+    # Ekip kararı 2026-12-03 (literatür taraması, literatur_taramasi.md bölüm 2):
+    "A04": "derece doğrulanamadı: Jiang 2026 %80 değerini Bedir 2024'e dayandırıyor, Bedir 2024 ise KerMA "
+           "derecesi bildirmiyor (%80/%85, Hoch ve ark.'nın jelatin sonucunun alıntısı)",
+}
 
 # ── 0.5b Literatür öncülleri: süre, sıcaklık, pH kontrolü × asit yükü ──────────
 # Kaynak tablo: cikti/KerMA_literatur_v1.csv (literatür taraması, 2026-12-03). Ayrıntı: literatur_taramasi.md
@@ -1090,10 +1097,13 @@ def calistir(args) -> None:
 
     # Destekleyici satırlar eğitimde olan satırları içermez (çift sayım yok)
     destek = kat.destekleyici[~kat.destekleyici["id"].isin(kat.egitim["id"] if len(kat.egitim) else [])]
-    haric = tuple(args.haric.split(",")) if args.haric else DESTEKLEYICI_HARIC
-    if haric:
-        notlar.append("Öncülden çıkarılan destekleyici satırlar (--haric): " + ", ".join(haric))
-    destek = destek[~destek["id"].isin(haric)].reset_index(drop=True)
+    if args.haric is not None:
+        haric = {h.strip(): "komut satırı (--haric)" for h in args.haric.split(",") if h.strip()}
+    else:
+        haric = DESTEKLEYICI_HARIC
+    for h, gerekce in haric.items():
+        notlar.append(f"{h} öncülden çıkarıldı: {gerekce}.")
+    destek = destek[~destek["id"].isin(list(haric))].reset_index(drop=True)
     oncul = kerma_oncul_uydur(destek, n0, n0_sd, lit)
 
     # KerMA hiperparametreleri
@@ -1233,6 +1243,9 @@ def calistir(args) -> None:
     if len(on_loo):
         r.append("\nKerMA öncül sağlaması (her satır diğer ikisinden tahmin edildi):\n")
         r.append(md_tablo(on_loo, ["id", "olcum", "gercek", "tahmin", "sd"]))
+    else:
+        r.append(f"\nKerMA öncül sağlaması yapılamadı: destekleyici satır {len(destek)} (< 3). "
+                 "Öncülün doğruluğu ancak kendi deney sonuçlarınızla sınanabilir.")
     if not k_loo_ozet:
         r.append(f"\nKerMA GSR'si için LOO yapılamadı: eğitim satırı {len(kat.egitim)} (< 3).")
     r.append(f"\n## 4b. Aşama B: basma modülü (kriter {KRITER_TESTI}, eğitim {EGITIM_TESTI})\n")
@@ -1278,8 +1291,10 @@ def calistir(args) -> None:
              "miktarını öğrenmektir. Güvenli seçenekler 6. bölümdedir.")
     r.append("\n## 8. Varsayımlar ve sınırlar\n")
     r.append("- `VARSAYIM` işaretli değerler (kerma_model.py, bölüm 0) kaynakta yoktur; kendi verinizle güncellenmelidir.")
-    r.append("- Öncül ortalama yalnız MAA miktarına bağlıdır; diğer koşulların etkisi GSR artığına bırakılmıştır.")
-    r.append("- A01 Akdağ'ın beş formülasyonunun en iyisidir (seçim yanlılığı); A04 NMR, A06 doğrulanmamış.")
+    r.append("- Öncül ortalama MAA miktarına, süreye (yalnız KB tamponunda) ve pH kontrolü × asit yüküne bağlıdır; "
+             "pH değeri, sıcaklık ve keratin derişiminin etkisi GSR artığına bırakılmıştır.")
+    r.append("- A01 Akdağ'ın beş formülasyonunun en iyisidir (seçim yanlılığı); A06 doğrulanmamış. "
+             "A04 öncülden çıkarıldı (derecesi doğrulanamadı); öncül yalnız iki KerMA noktasına dayanır.")
     r.append(f"- H-2 olasılığı Q1 verisi gelene kadar tek bir yayımlanmış ölçüme (H04) ve VARSAYIM log-SD "
              f"{Q1_PARTI_LOG_SD} değerine dayanır.")
     r.append("- Şişme (H-3), bozunma (H-4) ve canlılık (H-5) henüz modellenmedi; Q satırlarında kaydedilmeleri yeterli.")
@@ -1298,7 +1313,9 @@ def arguman_ayristir(argv=None):
     p.add_argument("--yontem", default="TNBS", choices=["TNBS", "NMR"], help="hedef ölçüm yöntemi (K7)")
     p.add_argument("--aktif", default=None,
                    help="aramada değişecek girdiler, virgülle (varsayılan: reaktif_ml_g,ph_kontrol_kod)")
-    p.add_argument("--haric", default=None, help="öncülden çıkarılacak destekleyici satırlar, virgülle (ör. A04)")
+    p.add_argument("--haric", default=None,
+                   help="öncülden çıkarılacak destekleyici satırlar, virgülle; varsayılan: A04. "
+                        "--haric \"\" hiçbirini çıkarmaz")
     p.add_argument("--p-hedef", type=float, default=0.95, help="P(derece ≥ 55) uygunluk eşiği (Bölüm 1)")
     return p.parse_args(argv)
 

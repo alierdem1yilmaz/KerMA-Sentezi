@@ -13,10 +13,11 @@ Hedef: **TNBS derecesi**; kriter H-1 ≥ %55; uygunluk eşiği P ≥ 0.95.
 | yalnız aralık/sağlama | 3 |
 
 - GSR eğitim satırı (KerMA): **0** → model şu an yalnız öncüle dayanıyor; L satırları geldikçe öğrenecek.
-- Destekleyici (yalnız öncül): A01, A04, A06
+- Destekleyici (yalnız öncül): A01, A06
 - Yalnız aralık/sağlama: A02 (%60.07, TNBS), A03 (%63.07, TNBS), A05 (%92.5, TNBS)
 - Not: Kendi veri dosyası yok (KerMA_L_satirlari.csv); L satırı kullanılmadı.
 - Not: Q veri dosyası yok (KerMA_Q_satirlari.csv); Q satırı kullanılmadı.
+- Not: A04 öncülden çıkarıldı: derece doğrulanamadı: Jiang 2026 %80 değerini Bedir 2024'e dayandırıyor, Bedir 2024 ise KerMA derecesi bildirmiyor (%80/%85, Hoch ve ark.'nın jelatin sonucunun alıntısı).
 
 ## 2. Literatür öncülleri (süre, sıcaklık, pH kontrolü × asit yükü)
 
@@ -52,9 +53,9 @@ Jelatin görevlerinin ortak biçim parametresi n = 1.04 ± 0.19; aktarım belirs
 | S2 jelatin/KB/TNBS | 6 | 100.000 | 0.021 | 5.580 |
 | S3 jelatin/DPBS/NMR | 24 | 75.383 | 0.171 | 4.456 |
 
-KerMA öncülü (destekleyici: A01, A04, A06): Dmax = 95.5 ± 19.3, K = 0.134 mL/g (log K ± 0.55), n = 1.05 ± 0.37, τ = 0.25 sa (log τ ± 0.80), c = 0.58 ± 0.26.
+KerMA öncülü (destekleyici: A01, A06): Dmax = 88.2 ± 22.2, K = 0.110 mL/g (log K ± 0.75), n = 1.04 ± 0.37, τ = 0.25 sa (log τ ± 0.80), c = 0.59 ± 0.26.
 A01'in tepkime süresi bilinmediği için öncülde A01'e süre çarpanı uygulanmadı (plato sayıldı); A06 KB tamponunda olmadığı için süre çarpanı yalnız KB satırlarına uygulanır.
-Örtük keratin/jelatin(KB, TNBS) MAA oranı K_keratin / K_jelatin = 6.5 kat (PDF B2/K16: ~6 kat).
+Örtük keratin/jelatin(KB, TNBS) MAA oranı K_keratin / K_jelatin = 5.3 kat (PDF B2/K16: ~6 kat).
 
 ## 3. GSR hiperparametreleri
 
@@ -67,19 +68,12 @@ A01'in tepkime süresi bilinmediği için öncülde A01'e süre çarpanı uygula
 | model | n | RMSE | MAE | ortalama mutlak z | %95 kapsama |
 |---|---|---|---|---|---|
 | S3 jelatin/DPBS/NMR | 24 | 3.56 | 2.55 | 1.08 | 0.79 |
-| KerMA öncülü (sağlama) | 3 | 12.46 | 10.42 | 0.31 | 1.00 |
 
 İyi kalibre edilmiş bir modelde ortalama mutlak z ≈ 0,8 ve %95 kapsama ≈ 0,95 olur.
 
 S3 karşılaştırma: yalnız Hill RMSE 4.54, sabit ortalama RMSE 16.12.
 
-KerMA öncül sağlaması (her satır diğer ikisinden tahmin edildi):
-
-| id | olcum | gercek | tahmin | sd |
-|---|---|---|---|---|
-| A01 | TNBS | 57.00 | 77.09 | 493.14 |
-| A04 | NMR | 80.00 | 74.46 | 12.35 |
-| A06 | NA | 75.00 | 80.63 | 12.79 |
+KerMA öncül sağlaması yapılamadı: destekleyici satır 2 (< 3). Öncülün doğruluğu ancak kendi deney sonuçlarınızla sınanabilir.
 
 KerMA GSR'si için LOO yapılamadı: eğitim satırı 0 (< 3).
 
@@ -93,12 +87,12 @@ KerMA GSR'si için LOO yapılamadı: eğitim satırı 0 (< 3).
 
 | koşul | MAA mL/g | pH kod | μ % | σ ortalama | σ parti | %95 alt | %95 üst | P(≥55) | P(E_Q1≥15) | güven: P(ikisi) | μ−1,645σ |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| D1 | 0.20 | B | 57.09 | 7.13 | 8.71 | 40.02 | 74.16 | %59.5 | %100.0 | %59.5 | 42.77 |
-| D2 | 0.20 | P | 57.61 | 7.07 | 8.66 | 40.64 | 74.58 | %61.8 | %100.0 | %61.8 | 43.37 |
-| D3 | 0.40 | B | 66.75 | 6.51 | 8.21 | 50.67 | 82.84 | %92.4 | %100.0 | %92.4 | 53.25 |
-| D4 | 0.40 | P | 72.45 | 6.23 | 7.99 | 56.79 | 88.12 | %98.6 | %100.0 | %98.5 | 59.31 |
-| D5 | 0.60 | B | 70.68 | 6.86 | 8.49 | 54.04 | 87.31 | %96.8 | %100.0 | %96.7 | 56.72 |
-| D6 | 0.60 | P | 79.06 | 7.46 | 8.98 | 61.47 | 96.66 | %99.6 | %100.0 | %99.6 | 64.29 |
+| D1 | 0.20 | B | 57.03 | 7.13 | 8.71 | 39.96 | 74.11 | %59.2 | %100.0 | %59.2 | 42.71 |
+| D2 | 0.20 | P | 57.49 | 7.06 | 8.65 | 40.53 | 74.45 | %61.3 | %100.0 | %61.3 | 43.25 |
+| D3 | 0.40 | B | 65.27 | 7.07 | 8.66 | 48.29 | 82.25 | %88.2 | %100.0 | %88.2 | 51.02 |
+| D4 | 0.40 | P | 70.04 | 8.04 | 9.47 | 51.49 | 88.60 | %94.4 | %100.0 | %94.4 | 54.47 |
+| D5 | 0.60 | B | 68.52 | 8.00 | 9.43 | 50.04 | 87.01 | %92.4 | %100.0 | %92.4 | 53.01 |
+| D6 | 0.60 | P | 75.39 | 10.66 | 11.77 | 52.32 | 98.47 | %95.8 | %100.0 | %95.8 | 56.02 |
 
 σ ortalama: koşulun gerçek ortalamasının belirsizliği. σ parti: tek bir yeni partinin belirsizliği (H-1 parti başına sağlanmalı, bu yüzden P(≥55) σ parti ile hesaplanır). Güven = P(ikisi) = P(≥55) × P(E_Q1≥15): bir partinin iki kriteri birlikte sağlama olasılığı.
 
@@ -110,21 +104,21 @@ Arama: reaktif_ml_g, ph_kontrol_kod, sicaklik_c, sure_saat değişiyor; diğerle
 
 | MAA mL/g | pH kod | pH | T °C | t sa | keratin % | μ % | σ ortalama | σ parti | %95 alt | %95 üst | P(≥55) | P(E_Q1≥15) | güven: P(ikisi) | uygun |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0.33 | P | 9.00 | 50.00 | 2.00 | 5.00 | 68.60 | 6.12 | 7.90 | 53.11 | 84.09 | %95.7 | %100.0 | %95.7 | True |
-| 0.36 | P | 9.00 | 50.00 | 2.00 | 5.00 | 70.55 | 6.13 | 7.91 | 55.04 | 86.06 | %97.5 | %100.0 | %97.5 | True |
-| 0.40 | P | 9.00 | 50.00 | 1.00 | 5.00 | 71.13 | 7.49 | 9.01 | 53.47 | 88.79 | %96.3 | %100.0 | %96.3 | True |
-| 0.44 | P | 9.00 | 50.00 | 1.00 | 5.00 | 72.88 | 7.70 | 9.18 | 54.88 | 90.88 | %97.4 | %100.0 | %97.4 | True |
-| 0.49 | P | 9.00 | 50.00 | 1.00 | 5.00 | 74.51 | 7.97 | 9.41 | 56.07 | 92.96 | %98.1 | %100.0 | %98.1 | True |
+| 0.44 | P | 9.00 | 50.00 | 2.00 | 5.00 | 71.47 | 8.62 | 9.97 | 51.93 | 91.01 | %95.1 | %100.0 | %95.1 | True |
+| 0.49 | P | 9.00 | 50.00 | 2.00 | 5.00 | 72.83 | 9.26 | 10.52 | 52.20 | 93.45 | %95.5 | %100.0 | %95.5 | True |
+| 0.54 | P | 9.00 | 50.00 | 2.00 | 5.00 | 74.07 | 9.91 | 11.10 | 52.32 | 95.83 | %95.7 | %100.0 | %95.7 | True |
+| 0.59 | P | 9.00 | 50.00 | 2.00 | 5.00 | 75.25 | 10.59 | 11.71 | 52.30 | 98.20 | %95.8 | %100.0 | %95.8 | True |
+| 0.66 | P | 9.00 | 50.00 | 2.00 | 5.00 | 76.35 | 11.27 | 12.33 | 52.18 | 100.52 | %95.8 | %100.0 | %95.8 | True |
 
 ## 7. Sonraki 3 deney (kısıtlı EI, kriging believer)
 
-Amaç: kısıtı sağlayan en az MAA. Edinim = göreli MAA tasarrufu × P(≥55) × P(E_Q1≥15). Başlangıç referansı MAA* = 0.328 mL/g (model tahmini (gözlenmiş uygun koşul yok)). Aşama B: P(E_Q1 ≥ 15 kPa) = 0.9998 (sağlanıyor, eşik 0.9).
+Amaç: kısıtı sağlayan en az MAA. Edinim = göreli MAA tasarrufu × P(≥55) × P(E_Q1≥15). Başlangıç referansı MAA* = 0.442 mL/g (model tahmini (gözlenmiş uygun koşul yok)). Aşama B: P(E_Q1 ≥ 15 kPa) = 0.9998 (sağlanıyor, eşik 0.9).
 
 | sıra | MAA mL/g | pH kod | pH | T °C | t sa | keratin % | μ % | σ ortalama | σ parti | %95 alt | %95 üst | P(≥55) | P(E_Q1≥15) | güven: P(ikisi) | MAA tasarrufu | edinim |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | 0.200 | P | 9.000 | 50.000 | 4.000 | 5.000 | 57.609 | 7.069 | 8.658 | 40.638 | 74.579 | %61.8 | %100.0 | %61.8 | 0.390 | 0.241 |
-| 2 | 0.221 | P | 9.000 | 50.000 | 4.000 | 5.000 | 59.972 | 6.777 | 8.422 | 43.466 | 76.479 | %72.3 | %100.0 | %72.2 | 0.326 | 0.253 |
-| 3 | 0.200 | B | 9.000 | 50.000 | 4.000 | 5.000 | 57.094 | 7.131 | 8.709 | 40.024 | 74.165 | %59.5 | %100.0 | %59.5 | 0.390 | 0.239 |
+| 1 | 0.221 | P | 9.000 | 50.000 | 4.000 | 5.000 | 59.540 | 6.792 | 8.434 | 43.009 | 76.071 | %70.5 | %100.0 | %70.5 | 0.500 | 0.352 |
+| 2 | 0.244 | P | 9.000 | 50.000 | 4.000 | 5.000 | 61.501 | 6.654 | 8.324 | 45.187 | 77.816 | %78.3 | %100.0 | %78.2 | 0.448 | 0.376 |
+| 3 | 0.200 | P | 9.000 | 50.000 | 4.000 | 5.000 | 57.488 | 7.061 | 8.652 | 40.529 | 74.447 | %61.3 | %100.0 | %61.3 | 0.548 | 0.355 |
 
 μ, σ ve P sütunları asıl modelden; edinim ise seçim anındaki (önceki seçimlerin sahte gözlemlerini içeren) modelden hesaplanmıştır.
 
@@ -133,7 +127,7 @@ Bu öneriler bilinçli olarak sınıra yakındır: amaç, %55'i güvenle sağlay
 ## 8. Varsayımlar ve sınırlar
 
 - `VARSAYIM` işaretli değerler (kerma_model.py, bölüm 0) kaynakta yoktur; kendi verinizle güncellenmelidir.
-- Öncül ortalama yalnız MAA miktarına bağlıdır; diğer koşulların etkisi GSR artığına bırakılmıştır.
-- A01 Akdağ'ın beş formülasyonunun en iyisidir (seçim yanlılığı); A04 NMR, A06 doğrulanmamış.
+- Öncül ortalama MAA miktarına, süreye (yalnız KB tamponunda) ve pH kontrolü × asit yüküne bağlıdır; pH değeri, sıcaklık ve keratin derişiminin etkisi GSR artığına bırakılmıştır.
+- A01 Akdağ'ın beş formülasyonunun en iyisidir (seçim yanlılığı); A06 doğrulanmamış. A04 öncülden çıkarıldı (derecesi doğrulanamadı); öncül yalnız iki KerMA noktasına dayanır.
 - H-2 olasılığı Q1 verisi gelene kadar tek bir yayımlanmış ölçüme (H04) ve VARSAYIM log-SD 0.5 değerine dayanır.
 - Şişme (H-3), bozunma (H-4) ve canlılık (H-5) henüz modellenmedi; Q satırlarında kaydedilmeleri yeterli.
