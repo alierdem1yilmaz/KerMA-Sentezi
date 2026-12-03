@@ -1,0 +1,6 @@
+kod,kriter,degisken,kosul,esik,birim,olcum_tanimi,oncelik,not
+H-1,Metakrilasyon derecesi,derece_yuzde,>=,55,%,TNBS (serbest amin kaybı); MAA'sız sahte sentez referansıyla; mümkünse NMR ile çapraz kontrol,"birinci aşama, zorunlu",Parti değişkenliği nedeniyle ortalama hedefi daha yüksek tutulmalı (Bölüm 5).
+H-2,Basma modülü (iskele),basma_modulu_kPa,>=,15,kPa,Silindir 8 mm × 6 mm; 1 mm/dk; 0-20 % gerinim doğrusal bölgesi (MAR yöntemi); standart test formülasyonunda,"birinci aşama, zorunlu",Sentez dışında formülasyon ve ışık dozuna da bağlıdır.
+H-3,Şişme,sisme_yuzde,aralık,300-600,%,"(Ww - Wd) / Wd × 100; PBS, 37 °C; dengeye birkaç saatte ulaşmalı",ikincil,İki taraflı: aşırı çapraz bağ da kriteri bozar.
+H-4,Bozunma,bozunma,>=,7,gün,"PBS, 37 °C; 7. günde numune bütün ve tartılabilir olmalı",ikincil,Sayısal eşik (ör. kalan kütle ≥ %50) ekipçe sabitlenmeli.
+H-5,Hücre canlılığı,canlilik_yuzde,>=,70,% (kontrole göre),MTT/MTS/CCK-8; ISO 10993-5'te canlılıkta %30'dan fazla düşüş sitotoksik sayılır,ikincil,Yeterli diyaliz (≥ 7 gün) ile ilişkili (Bölüm 9).

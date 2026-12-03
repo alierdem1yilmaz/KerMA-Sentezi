@@ -1,0 +1,58 @@
+id,sistem,kalite,olcum,kategori,gerekce
+A01,S1,C,TNBS,destekleyici (öncül),kalite C; eksik girdi: sure_saat
+A02,S1,C,TNBS,yalnız aralık/sağlama,mL/g bilinmiyor
+A03,S1,C,TNBS,yalnız aralık/sağlama,mL/g bilinmiyor
+A04,S1,B,NMR,destekleyici (öncül),ölçüm NMR
+A05,S1,D,TNBS,yalnız aralık/sağlama,mL/g bilinmiyor
+A06,S1,C,,destekleyici (öncül),"kalite C; ölçüm bilinmiyor; eksik girdi: ph, kod_B, kod_P, kod_S, asit_yuku_orani"
+B03,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı
+B05,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı
+B06,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı
+B07,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı
+B08,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı
+B09,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı
+F01,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F02,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F03,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F04,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F05,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F06,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F07,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F08,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F09,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F10,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F11,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F12,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F13,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F14,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F15,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F16,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F17,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F18,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F19,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F20,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F21,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F22,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F23,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+F24,S3,B,NMR,görev: S3 jelatin/DPBS/NMR,eğri biçimi ve ölçek aktarımı
+B01,S2,B,NMR,dışarıda,ölçüm NMR bu görevde kullanılmıyor (Kural 2)
+B02,S2,B,NMR,dışarıda,ölçüm NMR bu görevde kullanılmıyor (Kural 2)
+B04,S2,D,TNBS,dışarıda,kalite D
+B10,S2,A,TNBS+FeHA,dışarıda,ölçüm TNBS+FeHA bu görevde kullanılmıyor (Kural 2)
+B11,S2,A,TNBS+FeHA,dışarıda,ölçüm TNBS+FeHA bu görevde kullanılmıyor (Kural 2)
+B12,S2,A,TNBS+FeHA,dışarıda,ölçüm TNBS+FeHA bu görevde kullanılmıyor (Kural 2)
+B13,S2,A,TNBS+FeHA,dışarıda,ölçüm TNBS+FeHA bu görevde kullanılmıyor (Kural 2)
+B14,S2,A,TNBS+FeHA,dışarıda,ölçüm TNBS+FeHA bu görevde kullanılmıyor (Kural 2)
+B15,S2,C,NMR,dışarıda,kalite C; mL/g yok
+C01,S4,B,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C02,S4,B,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C03,S4,B,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C04,S4,B,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C05,S4,B,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C06,S4,A,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C07,S4,A,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C08,S4,A,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+C09,S4,B,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+E01,S5,A,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+E02,S5,A,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)
+E03,S5,A,NMR,dışarıda,ipek fibroini; KerMA modeline karışmaz (Kural 1)

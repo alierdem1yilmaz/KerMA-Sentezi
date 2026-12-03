@@ -3,14 +3,6 @@
 __pycache__/
 *.pyc
 
-# Veri: repo herkese açıkken gönderilmiyor (repo private yapılınca açılacak)
-cikti/
-sonuclar/
-*.pdf
-*.xlsx
-kendi_veri/*
-!kendi_veri/KerMA_L_sablon.csv
-
 # Diğer
 data.txt/
 .DS_Store

@@ -1,0 +1,118 @@
+{
+  "yontem": "TNBS",
+  "esik_derece": 55.0,
+  "esik_basma_kPa": 15.0,
+  "p_hedef": 0.95,
+  "aktif_degiskenler": [
+    "reaktif_ml_g",
+    "ph_kontrol_kod"
+  ],
+  "bicim_oncul": {
+    "n": 1.0447303074295964,
+    "n_se": 0.1909736227770263,
+    "gorevler": {
+      "S2 jelatin/KB/TNBS": {
+        "Dmax": 99.99999999999999,
+        "K_ml_g": 0.020530238014354205,
+        "artik_sd": 5.579631009186726,
+        "satir": 6
+      },
+      "S3 jelatin/DPBS/NMR": {
+        "Dmax": 75.38265159170588,
+        "K_ml_g": 0.1708949437889333,
+        "artik_sd": 4.456445478916387,
+        "satir": 24
+      }
+    }
+  },
+  "n_aktarim_sd": 0.3670183264772434,
+  "kerma_oncul": {
+    "Dmax": 95.08172015455158,
+    "K_ml_g": 0.13606199956851123,
+    "n": 1.043359966092683,
+    "kov": [
+      [
+        351.36182029828024,
+        8.937880483903514,
+        -4.417297564169734
+      ],
+      [
+        8.937880483903596,
+        0.3007356403503188,
+        -0.061341131426576684
+      ],
+      [
+        -4.417297564169676,
+        -0.06134113142657418,
+        0.13468961442472455
+      ]
+    ],
+    "kaynak": "destekleyici: A01, A04, A06"
+  },
+  "s3_gsr": {
+    "genlik": 4.437270462748664,
+    "uzunluk": {
+      "log_ml_g": 0.05000000000000001,
+      "sicaklik_c": 3.0000000000000004,
+      "ekleme_hizi_ml_dk": 5.222596954245918,
+      "karistirma_rpm": 337.0679525748737
+    },
+    "gurultu_sd": 1.1819533533715723
+  },
+  "s3_ozellikler": [
+    "log_ml_g",
+    "sicaklik_c",
+    "ekleme_hizi_ml_dk",
+    "karistirma_rpm"
+  ],
+  "kerma_gsr": {
+    "uzunluk": {
+      "log_ml_g": 0.3,
+      "ph": 1.0,
+      "kod_B": 1.0,
+      "kod_P": 1.0,
+      "kod_S": 1.0,
+      "sicaklik_c": 5.0,
+      "sure_saat": 3.0,
+      "protein_yuzde": 5.0,
+      "asit_yuku_orani": 1.0
+    },
+    "uzunluk_kaynak": {
+      "log_ml_g": "S3'ten aktarıldı (0.05, [0.3, 3.0] aralığına kırpıldı)",
+      "ph": "alan bilgisi (VARSAYIM)",
+      "kod_B": "alan bilgisi (VARSAYIM)",
+      "kod_P": "alan bilgisi (VARSAYIM)",
+      "kod_S": "alan bilgisi (VARSAYIM)",
+      "sicaklik_c": "S3'ten aktarıldı (3, [5.0, 50.0] aralığına kırpıldı)",
+      "sure_saat": "alan bilgisi (VARSAYIM)",
+      "protein_yuzde": "alan bilgisi (VARSAYIM)",
+      "asit_yuku_orani": "alan bilgisi (VARSAYIM)"
+    },
+    "genlik": 4.437270462748664,
+    "hiperparametre": "sabit (eğitim satırı 0 < 10); S3 aktarımı + alan bilgisi",
+    "sigma_parti": 5.0,
+    "sigma_not": "öncül değer 5.0 (K8); tekrar parti verisi yok"
+  },
+  "loo": {
+    "S3": {
+      "n": 24,
+      "RMSE": 3.5553401237788034,
+      "MAE": 2.5534078327226895,
+      "ort_|z|": 1.0846295657700764,
+      "kapsama_%95": 0.7916666666666666,
+      "RMSE_yalniz_hill": 4.544312949241466,
+      "RMSE_sabit_ortalama": 16.122626658183467
+    },
+    "kerma_oncul": {
+      "n": 3,
+      "RMSE": 4.224909599705547,
+      "MAE": 4.198778302667859,
+      "ort_|z|": 0.24241812630638507,
+      "kapsama_%95": 1.0
+    },
+    "kerma_gsr": null
+  },
+  "MAA_referans": 0.362,
+  "MAA_referans_kaynak": "model tahmini (gözlenmiş uygun koşul yok)",
+  "asama_b": "modellenmedi: Q testi verisi yok (P = 1 kabul edildi)"
+}
