@@ -100,6 +100,23 @@ DESTEKLEYICI_EK_SD = {
     "A06": (8.0, "ölçüm yöntemi bilinmiyor, özgün metinle doğrulanmadı, PBS, tiyol bloklama"),
 }
 DESTEKLEYICI_VARSAYILAN_EK_SD = 8.0
+DESTEKLEYICI_HARIC: tuple[str, ...] = ()  # öncülden çıkarılacak destekleyici satırlar (--haric ile)
+
+# ── 0.5b Literatür öncülleri: süre, sıcaklık, pH kontrolü × asit yükü ──────────
+# Kaynak tablo: cikti/KerMA_literatur_v1.csv (literatür taraması, 2026-12-03). Ayrıntı: literatur_taramasi.md
+DOSYA_LITERATUR = "KerMA_literatur_v1.csv"
+# Süre: m(t) = m∞ · (1 − e^(−t/τ)), yalnız karbonat-bikarbonat (KB) tamponunda uygulanır.
+# Shirahama 2016 (KB 0,25 M, pH 9): derece 30 dk'ya kadar artar, 1 sa sonra anlamlı fark yok → τ ≈ 0,25 sa.
+TAU_KB_MEDYAN_SA = 0.25
+TAU_KB_LOG_SD = 0.8   # VARSAYIM: jelatin → keratin aktarımı için geniş (%95 aralık ≈ 0,05-1,2 sa)
+# pH kontrolü × asit yükü: yalnız başta pH ayarı (B) yapılırsa, asit yükü tampon kapasitesini aştığında
+# MAA'nın etkin miktarı düşer: x_etkin = x · η,  η = 1 / (1 + c · max(asit_yuku − A0, 0)).
+# Porsiyonlu ekleme + pH yeniden ayarı (P) veya sürekli kontrol (S) için η = 1.
+# c, Lee 2015 (pH korunmuş ideal eğri) ile MAR B01/B02 (yalnız başta pH ayarı) kalibre edilir; B03 sağlamadır.
+ASIT_A0 = 0.5          # VARSAYIM: Shirahama 2016'da asit yükü 0,54'te tek kap (B) zaten %96 veriyor
+C_KALIBRASYON_SATIRLARI = ("B01", "B02")
+C_SAGLAMA_SATIRI = "B03"
+C_AKTARIM_SD = 0.25    # VARSAYIM: jelatin → keratin ve NMR/TNBS farkı için c'ye eklenen belirsizlik
 
 # KerMA GSR girdileri (Bölüm 13) ve alan bilgisinden sabit uzunluk ölçekleri.
 KERMA_OZELLIKLER = ["log_ml_g", "ph", "kod_B", "kod_P", "kod_S",
@@ -108,8 +125,9 @@ KERMA_UZUNLUK_ALAN = {          # None = S3 görevinden aktarılır
     "log_ml_g": None,
     "ph": 1.0,                  # VARSAYIM (K3): 1 pH biriminde orta korelasyon
     "kod_B": 1.0, "kod_P": 1.0, "kod_S": 1.0,   # VARSAYIM (K17): B ve P arasında korelasyon ≈ 0,3
-    "sicaklik_c": None,
-    "sure_saat": 3.0,           # VARSAYIM (K5): 1 saatten sonra etki küçük
+    "sicaklik_c": 15.0,         # Literatür: KB'de 35-50 °C arasında anlamlı fark yok (Shirahama 2016);
+                                # oda sıcaklığında 1 sa'te %77-91 (Grijalva 2023). Ortalama sıcaklıktan bağımsız.
+    "sure_saat": 3.0,           # VARSAYIM (K5): süre etkisinin ana kısmı öncül kinetiğinde (τ); bu artık için
     "protein_yuzde": 5.0,       # VARSAYIM (K6)
     "asit_yuku_orani": 1.0,     # VARSAYIM (K17)
 }
@@ -134,9 +152,9 @@ ARAMA_IZGARASI = {
     "sure_saat": [1.0, 2.0, 3.0, 4.0],
     "protein_yuzde": [2.0, 5.0, 10.0],
 }
-# İlk turda yalnız MAA miktarı ve pH kontrol biçimi değişir (Bölüm 13 ilk deney planı);
-# diğerleri REFERANS_KOSUL'da sabit. --aktif ile genişletilebilir.
-ILK_TUR_AKTIF = ("reaktif_ml_g", "ph_kontrol_kod")
+# Aramada değişen girdiler. Ekip isteği (2026-12-03): sıcaklık ve süre de aranır.
+# Diğerleri REFERANS_KOSUL'da sabit. --aktif ile değiştirilebilir.
+ILK_TUR_AKTIF = ("reaktif_ml_g", "ph_kontrol_kod", "sicaklik_c", "sure_saat")
 
 D_PLANI = [  # Bölüm 13 ilk deney planı
     ("D1", 0.2, "B", "yalnız başlangıçta pH 9,0", "TNBS + NMR"),
@@ -359,7 +377,10 @@ def tasarim_matrisi(df: pd.DataFrame, ozellikler: list[str]) -> np.ndarray:
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# 4. ÖNCÜL: DOYGUNLUK EĞRİSİ (Hill)  m(x) = Dmax / (1 + (K/x)^n)
+# 4. ÖNCÜL: MEKANİSTİK DOYGUNLUK EĞRİSİ
+#    m = Hill(x_etkin; Dmax, K, n) · (1 − e^(−t/τ))
+#    Hill(x) = Dmax / (1 + (K/x)^n),  x_etkin = x · η,  η = 1/(1 + c·max(asit_yuku − A0, 0)) (yalnız B)
+#    θ = [Dmax, log K, n, log τ, c]; kovaryans Σθ modele J Σθ Jᵀ çekirdeği olarak girer.
 #    Parametreler θ = [Dmax, log K, n]. Kovaryans Σθ, modele J Σθ Jᵀ çekirdeği olarak girer.
 # ═════════════════════════════════════════════════════════════════════════════
 
@@ -368,32 +389,64 @@ def hill(x, D, logK, n):
     return D / (1 + u)
 
 
-def hill_jakobyen(x, D, logK, n):
-    """∂m/∂[D, logK, n] (her x için bir satır)."""
-    lx = np.log(x)
-    u = np.exp(np.clip(n * (logK - lx), -50, 50))
-    s = 1 / (1 + u)
-    return np.column_stack([s, -D * s**2 * u * n, -D * s**2 * u * (logK - lx)])
+# Öncül girdileri (Z): her koşul için [mL/g, süre sa, asit yükü, pH korunuyor mu (P/S), KB tamponu mu]
+Z_SUTUN = ["x", "t", "a", "korunan_ph", "kb"]
+
+
+def oncul_girdileri(df: pd.DataFrame) -> np.ndarray:
+    """Öncül ortalamanın girdileri. Bilinmeyen süre veya asit yükü, öncülde ilgili çarpanı
+    devre dışı bırakır (plato / tampon aşılmadı sayılır) ve raporda belirtilir; GSR girdisi doldurulmaz."""
+    n = len(df)
+    x = df["reaktif_ml_g"].to_numpy(float)
+    t = df["sure_saat"].to_numpy(float) if "sure_saat" in df else np.full(n, np.nan)
+    a = df["asit_yuku_orani"].to_numpy(float) if "asit_yuku_orani" in df else np.full(n, np.nan)
+    kod = df["ph_kontrol_kod"] if "ph_kontrol_kod" in df else pd.Series([np.nan] * n)
+    korunan = kod.isin(["P", "S"]).to_numpy(float)
+    if "cozucu_tampon" in df:
+        tam = df["cozucu_tampon"].astype(str).str.lower()
+        kb = (tam.str.contains("karbonat") | tam.str.contains("nahco3") | tam.str.contains("bikarbonat")).to_numpy(float)
+        kb[df["cozucu_tampon"].isna().to_numpy()] = 1.0  # L satırları ve adaylar: KB protokolü (Bölüm 13)
+    else:
+        kb = np.ones(n)
+    return np.column_stack([x, t, a, korunan, kb])
+
+
+def mekanistik_ortalama(Z: np.ndarray, theta: np.ndarray) -> np.ndarray:
+    D, logK, n, logtau, c = theta
+    x, t, a, korunan, kb = (Z[:, i] for i in range(5))
+    asim = np.where(np.isfinite(a), np.maximum(a - ASIT_A0, 0.0), 0.0)
+    eta = np.where(korunan > 0, 1.0, 1.0 / (1.0 + c * asim))
+    g_t = np.where((kb > 0) & np.isfinite(t), 1.0 - np.exp(-np.nan_to_num(t) / np.exp(logtau)), 1.0)
+    return hill(x * eta, D, logK, n) * g_t
 
 
 @dataclass
-class HillOncul:
-    theta: np.ndarray       # [Dmax, logK, n]
-    kov: np.ndarray         # 3×3
+class MekanistikOncul:
+    theta: np.ndarray       # [Dmax, logK, n, logτ, c]
+    kov: np.ndarray         # 5×5
     kaynak: str = ""
 
-    def ortalama(self, x):
-        return hill(np.asarray(x, float), *self.theta)
+    def ortalama(self, Z):
+        return mekanistik_ortalama(np.atleast_2d(Z), self.theta)
 
-    def J(self, x):
-        return hill_jakobyen(np.asarray(x, float), *self.theta)
+    def J(self, Z):
+        """Sayısal türev ∂m/∂θ (merkezi fark)."""
+        Z = np.atleast_2d(Z)
+        J = np.empty((len(Z), len(self.theta)))
+        for i in range(len(self.theta)):
+            h = 1e-5 * max(1.0, abs(self.theta[i]))
+            tp, tm = self.theta.copy(), self.theta.copy()
+            tp[i] += h
+            tm[i] -= h
+            J[:, i] = (mekanistik_ortalama(Z, tp) - mekanistik_ortalama(Z, tm)) / (2 * h)
+        return J
 
-    def kovaryans(self, x1, x2):
-        return self.J(x1) @ self.kov @ self.J(x2).T
+    def kovaryans(self, Z1, Z2):
+        return self.J(Z1) @ self.kov @ self.J(Z2).T
 
-    def sd(self, x):
-        J = self.J(x)
-        return np.sqrt(np.einsum("ij,jk,ik->i", J, self.kov, J))
+    def sd(self, Z):
+        J = self.J(Z)
+        return np.sqrt(np.maximum(np.einsum("ij,jk,ik->i", J, self.kov, J), 0.0))
 
 
 def _kov_jakobyenden(jac: np.ndarray) -> np.ndarray:
@@ -444,19 +497,72 @@ def destekleyici_sd(df: pd.DataFrame) -> np.ndarray:
     return np.sqrt(SIGMA_PARTI**2 + teknik**2 + ek**2)
 
 
-def kerma_oncul_uydur(destek: pd.DataFrame, n0: float, n0_sd: float) -> HillOncul:
-    """KerMA Dmax ve K'sını destekleyici satırlardan, n'yi jelatin biçim öncülüyle kestirir."""
-    x = destek["reaktif_ml_g"].to_numpy(float)
+def kerma_oncul_uydur(destek: pd.DataFrame, n0: float, n0_sd: float, lit: dict) -> MekanistikOncul:
+    """KerMA Dmax ve K'sını destekleyici satırlardan kestirir; n (jelatin biçimi), τ (Shirahama) ve
+    c (Lee + MAR kalibrasyonu) öncül olarak girer ve veriyle birlikte güncellenir."""
+    Z = oncul_girdileri(destek)
     y = destek["derece_yuzde"].to_numpy(float)
     s = destekleyici_sd(destek)
+    lt0, lt_sd = np.log(TAU_KB_MEDYAN_SA), TAU_KB_LOG_SD
+    c0, c_sd = lit["c"], lit["c_sd"]
 
     def artik(p):
-        return np.concatenate([(hill(x, *p) - y) / s, [(p[2] - n0) / n0_sd]])
+        return np.concatenate([(mekanistik_ortalama(Z, p) - y) / s,
+                               [(p[2] - n0) / n0_sd, (p[3] - lt0) / lt_sd, (p[4] - c0) / c_sd]])
 
-    p0 = np.array([min(max(y.max() * 1.1, 30), 99), np.log(np.median(x)) if len(x) else np.log(0.2), n0])
-    cozum = least_squares(artik, p0, bounds=([20, np.log(0.005), 0.3], [100, np.log(20), 6.0]))
-    return HillOncul(theta=cozum.x, kov=_kov_jakobyenden(cozum.jac),
-                     kaynak="destekleyici: " + ", ".join(destek["id"]))
+    x = destek["reaktif_ml_g"].to_numpy(float)
+    p0 = np.array([min(max(y.max() * 1.1, 30), 99), np.log(np.median(x)) if len(x) else np.log(0.2), n0, lt0, c0])
+    cozum = least_squares(artik, p0, bounds=([20, np.log(0.005), 0.3, np.log(0.01), 0.0],
+                                             [100, np.log(20), 6.0, np.log(10.0), 5.0]))
+    return MekanistikOncul(theta=cozum.x, kov=_kov_jakobyenden(cozum.jac),
+                           kaynak="destekleyici: " + ", ".join(destek["id"]))
+
+
+# ── 4b. Literatür kalibrasyonu ────────────────────────────────────────────────
+
+def literatur_oncullerini_kur(lit_df: pd.DataFrame, sentez: pd.DataFrame) -> dict:
+    """Literatür tablosundan (KerMA_literatur_v1.csv) öncül parametrelerini kestirir.
+
+    c: pH korunmuş ideal eğri (Lee 2015, P) ile yalnız başta pH ayarlı MAR jelatin satırları (B01, B02)
+       karşılaştırılır. Her satır için ideal eğride aynı dereceyi veren x_etkin bulunur;
+       η = x_etkin / x,  c = (1/η − 1) / (asit_yuku − A0). B03 (Shirahama, asit yükü 0,54) sağlamadır.
+    τ_PBS: Aljaber 2025 süre serisinden (bilgi amaçlı; arama uzayı KB'dir).
+    """
+    sonuc = {"notlar": []}
+    ideal = lit_df[lit_df["kullanim"] == "ideal_egri"].sort_values("reaktif_ml_g")
+    xi, di = ideal["reaktif_ml_g"].to_numpy(float), ideal["derece_yuzde"].to_numpy(float)
+    sentez = ozellik_ekle(sentez)
+    c_satir = []
+    for sid in C_KALIBRASYON_SATIRLARI:
+        r = sentez[sentez["id"] == sid].iloc[0]
+        if r["derece_yuzde"] >= di.max() or r["asit_yuku_orani"] - ASIT_A0 < 0.3:
+            continue
+        x_etkin = float(np.interp(r["derece_yuzde"], di, xi))
+        eta = x_etkin / r["reaktif_ml_g"]
+        c_satir.append({"id": sid, "asit_yuku": r["asit_yuku_orani"], "derece": r["derece_yuzde"],
+                        "olcum": r["olcum"], "x": r["reaktif_ml_g"], "x_etkin": x_etkin, "eta": eta,
+                        "c": (1 / eta - 1) / (r["asit_yuku_orani"] - ASIT_A0)})
+    ct = pd.DataFrame(c_satir)
+    c = float(ct["c"].mean())
+    c_yayilim = float(ct["c"].std(ddof=1)) if len(ct) > 1 else 0.3
+    sonuc.update(c=c, c_sd=float(np.sqrt(c_yayilim**2 + C_AKTARIM_SD**2)), c_tablo=ct)
+    # Sağlama
+    r = sentez[sentez["id"] == C_SAGLAMA_SATIRI].iloc[0]
+    eta = 1 / (1 + c * max(r["asit_yuku_orani"] - ASIT_A0, 0))
+    sonuc["saglama"] = {"id": C_SAGLAMA_SATIRI, "asit_yuku": float(r["asit_yuku_orani"]), "eta": eta,
+                        "gercek": float(r["derece_yuzde"]),
+                        "tahmin": float(np.interp(r["reaktif_ml_g"] * eta, xi, di))}
+    # pH kontrolü etkisi (Lee 2015 Tablo 1; bilgi)
+    ph = lit_df[lit_df["kullanim"].isin(["ph_kontrol_bilgi", "ideal_egri"]) & (lit_df["reaktif_ml_g"] == 0.1)]
+    sonuc["ph_kontrol"] = ph[["id", "cozucu_tampon", "ph_kontrol_kod", "derece_yuzde", "derece_sd"]]
+    # Süre: PBS'te birinci derece kinetik uydurma (Aljaber 2025; bilgi amaçlı)
+    sr = lit_df[lit_df["kullanim"] == "sure_bilgi"]
+    if len(sr) >= 2:
+        t, d = sr["sure_saat"].to_numpy(float), sr["derece_yuzde"].to_numpy(float)
+        cz = least_squares(lambda q: q[0] * (1 - np.exp(-t / np.exp(q[1]))) - d, [90, 0.0],
+                           bounds=([30, np.log(0.01)], [100, np.log(50)]))
+        sonuc["tau_pbs"] = {"Dinf": float(cz.x[0]), "tau_sa": float(np.exp(cz.x[1])), "n": len(sr)}
+    return sonuc
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -518,7 +624,7 @@ class KerMAGSR:
     Veri yokken model öncülün kendisidir; veri geldikçe hem artık hem öncül belirsizliği daralır.
     """
 
-    def __init__(self, oncul: HillOncul, uzunluk: np.ndarray, genlik: float, sigma_parti: float):
+    def __init__(self, oncul: MekanistikOncul, uzunluk: np.ndarray, genlik: float, sigma_parti: float):
         self.oncul = oncul
         self.genlik = genlik
         self.uzunluk = np.asarray(uzunluk, float)
@@ -526,30 +632,30 @@ class KerMAGSR:
         self.cekirdek = (ConstantKernel(genlik**2, "fixed")
                          * Matern(length_scale=self.uzunluk, length_scale_bounds="fixed", nu=2.5))
         self.X = np.empty((0, len(self.uzunluk)))
-        self.x_ml = np.empty(0)
+        self.Z = np.empty((0, len(Z_SUTUN)))
         self.y = np.empty(0)
         self.alpha = np.empty(0)
 
-    def _K(self, X1, x1, X2, x2):
-        return self.cekirdek(X1, X2) + self.oncul.kovaryans(x1, x2)
+    def _K(self, X1, Z1, X2, Z2):
+        return self.cekirdek(X1, X2) + self.oncul.kovaryans(Z1, Z2)
 
-    def fit(self, X, x_ml, y, agirlik):
-        self.X, self.x_ml, self.y = np.asarray(X, float), np.asarray(x_ml, float), np.asarray(y, float)
+    def fit(self, X, Z, y, agirlik):
+        self.X, self.Z, self.y = np.asarray(X, float), np.atleast_2d(np.asarray(Z, float)), np.asarray(y, float)
         self.alpha = self.sigma_parti**2 / np.asarray(agirlik, float)
         if len(self.y):
-            K = self._K(self.X, self.x_ml, self.X, self.x_ml) + np.diag(self.alpha) + 1e-8 * np.eye(len(self.y))
+            K = self._K(self.X, self.Z, self.X, self.Z) + np.diag(self.alpha) + 1e-8 * np.eye(len(self.y))
             self._L = cho_factor(K, lower=True)
-            self._a = cho_solve(self._L, self.y - self.oncul.ortalama(self.x_ml))
+            self._a = cho_solve(self._L, self.y - self.oncul.ortalama(self.Z))
         return self
 
-    def predict(self, X, x_ml):
+    def predict(self, X, Z):
         """Gizil ortalama ve SD'si (μ, σ_f); yeni bir partinin SD'si σ_y = √(σ_f² + σ_parti²)."""
-        X, x_ml = np.asarray(X, float), np.asarray(x_ml, float)
-        m = self.oncul.ortalama(x_ml)
-        var = self.genlik**2 + self.oncul.sd(x_ml) ** 2
+        X, Z = np.asarray(X, float), np.atleast_2d(np.asarray(Z, float))
+        m = self.oncul.ortalama(Z)
+        var = self.genlik**2 + self.oncul.sd(Z) ** 2
         if not len(self.y):
             return m, np.sqrt(var)
-        ks = self._K(X, x_ml, self.X, self.x_ml)
+        ks = self._K(X, Z, self.X, self.Z)
         mu = m + ks @ self._a
         v = solve_triangular(self._L[0], ks.T, lower=True)
         var = np.maximum(var - np.sum(v**2, axis=0), 1e-9)
@@ -560,7 +666,7 @@ class KerMAGSR:
         yeni = KerMAGSR(self.oncul, self.uzunluk, self.genlik, self.sigma_parti)
         agirlik = np.concatenate([self.sigma_parti**2 / self.alpha, np.ones(len(y_yeni))]) if len(self.y) \
             else np.ones(len(y_yeni))
-        return yeni.fit(np.vstack([self.X, X_yeni]), np.concatenate([self.x_ml, x_yeni]),
+        return yeni.fit(np.vstack([self.X, X_yeni]), np.vstack([self.Z, x_yeni]),
                         np.concatenate([self.y, y_yeni]), agirlik)
 
 
@@ -607,7 +713,7 @@ def kerma_hiperparametre_ogren(egitim, oncul, ls0, genlik0, sigma) -> tuple[np.n
         return ls0, genlik0, (f"sabit (eğitim satırı {len(egitim)} < {HIPERPARAMETRE_OGRENME_MIN_SATIR}); "
                               "S3 aktarımı + alan bilgisi")
     X = tasarim_matrisi(egitim, KERMA_OZELLIKLER)
-    r = egitim["derece_yuzde"].to_numpy(float) - oncul.ortalama(egitim["reaktif_ml_g"].to_numpy(float))
+    r = egitim["derece_yuzde"].to_numpy(float) - oncul.ortalama(oncul_girdileri(egitim))
     alpha = sigma**2 / egitim.apply(satir_agirligi, axis=1).to_numpy(float)
     cek = (ConstantKernel(genlik0**2, (1.0, 400.0))
            * Matern(length_scale=ls0, length_scale_bounds=[(l / 5, l * 5) for l in ls0], nu=2.5))
@@ -648,7 +754,7 @@ def loo_gorev(df: pd.DataFrame, ozellikler: list[str]) -> tuple[pd.DataFrame, di
     return t, ozet
 
 
-def loo_oncul(destek: pd.DataFrame, n0, n0_sd, genlik) -> tuple[pd.DataFrame, dict | None]:
+def loo_oncul(destek: pd.DataFrame, n0, n0_sd, genlik, lit) -> tuple[pd.DataFrame, dict | None]:
     """KerMA öncülünün sağlaması: bir destekleyici satır çıkarılır, kalanlarla tahmin edilir."""
     if len(destek) < 3:
         return pd.DataFrame(), None
@@ -656,8 +762,8 @@ def loo_oncul(destek: pd.DataFrame, n0, n0_sd, genlik) -> tuple[pd.DataFrame, di
     for i in range(len(destek)):
         egit = destek.drop(index=i).reset_index(drop=True)
         test = destek.iloc[[i]]
-        on = kerma_oncul_uydur(egit, n0, n0_sd)
-        x = test["reaktif_ml_g"].to_numpy(float)
+        on = kerma_oncul_uydur(egit, n0, n0_sd, lit)
+        x = oncul_girdileri(test)
         sd = np.sqrt(on.sd(x) ** 2 + genlik**2 + destekleyici_sd(test) ** 2)
         satirlar.append({"id": test["id"].iloc[0], "olcum": test["olcum"].iloc[0],
                          "gercek": test["derece_yuzde"].iloc[0], "tahmin": on.ortalama(x)[0], "sd": sd[0]})
@@ -673,9 +779,9 @@ def loo_kerma(egitim, oncul, ls, genlik, sigma) -> tuple[pd.DataFrame, dict | No
         egit = egitim.drop(index=i).reset_index(drop=True)
         test = egitim.iloc[[i]]
         mdl = KerMAGSR(oncul, ls, genlik, sigma).fit(
-            tasarim_matrisi(egit, KERMA_OZELLIKLER), egit["reaktif_ml_g"], egit["derece_yuzde"],
+            tasarim_matrisi(egit, KERMA_OZELLIKLER), oncul_girdileri(egit), egit["derece_yuzde"],
             egit.apply(satir_agirligi, axis=1))
-        mu, sf = mdl.predict(tasarim_matrisi(test, KERMA_OZELLIKLER), test["reaktif_ml_g"])
+        mu, sf = mdl.predict(tasarim_matrisi(test, KERMA_OZELLIKLER), oncul_girdileri(test))
         satirlar.append({"id": test["id"].iloc[0], "gercek": test["derece_yuzde"].iloc[0],
                          "tahmin": mu[0], "sd": float(np.sqrt(sf[0] ** 2 + sigma**2))})
     t = pd.DataFrame(satirlar)
@@ -693,7 +799,7 @@ def kosul_tablosu(satirlar: list[dict]) -> pd.DataFrame:
 
 
 def tahmin_et(model: KerMAGSR, kosullar: pd.DataFrame, esik: float) -> pd.DataFrame:
-    mu, sf = model.predict(tasarim_matrisi(kosullar, KERMA_OZELLIKLER), kosullar["reaktif_ml_g"])
+    mu, sf = model.predict(tasarim_matrisi(kosullar, KERMA_OZELLIKLER), oncul_girdileri(kosullar))
     sy = np.sqrt(sf**2 + model.sigma_parti**2)
     out = kosullar.copy()
     out["mu"] = mu
@@ -709,12 +815,6 @@ def tahmin_et(model: KerMAGSR, kosullar: pd.DataFrame, esik: float) -> pd.DataFr
 # ═════════════════════════════════════════════════════════════════════════════
 # 8. ÖNERİ: kısıtlı beklenen iyileşme  a(x) = EI(x) × P(derece ≥ 55 | x) × P(E ≥ 15 | x)
 # ═════════════════════════════════════════════════════════════════════════════
-
-def guven_etiketi(p) -> np.ndarray:
-    """P(her iki kriter) için sözel güven düzeyi."""
-    p = np.asarray(p, float)
-    return np.where(p >= 0.95, "yüksek", np.where(p >= 0.80, "orta", "düşük"))
-
 
 def en_az_maa_uygun(model, kosullar, esik, p_hedef, basma_uygun=True) -> float | None:
     """P(derece ≥ eşik) ≥ p_hedef olan koşulların en küçük MAA miktarı (yoksa None).
@@ -760,7 +860,7 @@ def sonraki_deneyler(model, adaylar, egitim, esik, p_hedef, sayi, asama_b) -> tu
         kaynak = "model tahmini (gözlenmiş uygun koşul yok)"
     p_b = asama_b.p_basma
     adaylar = adaylar.reset_index(drop=True)
-    secilen, kullanilan = [], set()
+    secilen, kullanilan, kullanilan_cift = [], set(), set()
     mdl = model
     for k in range(sayi):
         t = tahmin_et(mdl, adaylar, esik)
@@ -769,15 +869,19 @@ def sonraki_deneyler(model, adaylar, egitim, esik, p_hedef, sayi, asama_b) -> tu
         t["P_basma_15"] = p_b
         t["edinim"] = t["iyilesme"] * t["P_derece_esik"] * t["P_basma_15"]
         t = _esitlik_bozucu(t).drop(index=list(kullanilan))
+        # Aynı (MAA, pH kontrolü) çifti bir partide iki kez önerilmez (yalnız T/t farkı bilgi kazandırmaz)
+        cift = list(zip(t["reaktif_ml_g"].round(4), t["ph_kontrol_kod"]))
+        t = t[[c not in kullanilan_cift for c in cift]]
         if t["edinim"].max() > 0:
             t = t.sort_values(["edinim", "reaktif_ml_g", "sure_saat", "_uzak"], ascending=[False, True, True, True])
         else:
             t = t.sort_values(["sd_ortalama", "_uzak"], ascending=[False, True])
         en_iyi = t.iloc[[0]]
         kullanilan.add(en_iyi.index[0])
+        kullanilan_cift.add((round(float(en_iyi["reaktif_ml_g"].iloc[0]), 4), en_iyi["ph_kontrol_kod"].iloc[0]))
         secilen.append(en_iyi.assign(sira=k + 1, MAA_referans=maa_best))
         mdl = mdl.kopya_ile_ekle(tasarim_matrisi(en_iyi, KERMA_OZELLIKLER),
-                                 en_iyi["reaktif_ml_g"].to_numpy(float), en_iyi["mu"].to_numpy(float))
+                                 oncul_girdileri(en_iyi), en_iyi["mu"].to_numpy(float))
         if en_az_maa_uygun(mdl, en_iyi, esik, p_hedef, b_ok) is not None:
             yeni = float(en_iyi["reaktif_ml_g"].iloc[0])
             maa_best = yeni if maa_best is None else min(maa_best, yeni)
@@ -797,10 +901,12 @@ def guvenilir_oneriler(model, adaylar, esik, p_hedef, sayi, asama_b) -> pd.DataF
     t = asama_b.ekle(tahmin_et(model, adaylar, esik))
     t["uygun"] = (t["P_derece_esik"] >= p_hedef) & asama_b.basma_uygun
     t = _esitlik_bozucu(t)
-    t["_anahtar"] = t["mu"].round(2).astype(str) + "|" + t["sd_parti"].round(2).astype(str)
-    t = t.sort_values(["reaktif_ml_g", "sure_saat", "_uzak"]).drop_duplicates("_anahtar")
-    uygun = t[t["uygun"]].sort_values(["reaktif_ml_g", "sure_saat", "_uzak"])
-    diger = t[~t["uygun"]].sort_values("P_toplam", ascending=False)
+    # Her (MAA, pH kontrolü) çifti için tek satır: uygunsa en kısa süreli ve referansa en yakın olanı,
+    # değilse olasılığı en yüksek olanı
+    uygun = (t[t["uygun"]].sort_values(["reaktif_ml_g", "sure_saat", "_uzak"])
+             .drop_duplicates(["reaktif_ml_g", "ph_kontrol_kod"]))
+    diger = (t[~t["uygun"]].sort_values(["P_toplam", "_uzak"], ascending=[False, True])
+             .drop_duplicates(["reaktif_ml_g", "ph_kontrol_kod"]))
     return pd.concat([uygun, diger]).head(sayi).reset_index(drop=True)
 
 
@@ -840,7 +946,7 @@ class AsamaB:
         t = t.copy()
         t["P_basma_15"] = self.p_basma
         t["P_toplam"] = t["P_derece_esik"] * t["P_basma_15"]
-        t["guven"] = guven_etiketi(t["P_toplam"])
+        t["guven_yuzde"] = 100 * t["P_toplam"]  # her iki kriterin birlikte sağlanma olasılığı (%)
         if self.q2_gsr is not None:
             rng = np.random.default_rng(TOHUM)
             med, p15 = [], []
@@ -911,14 +1017,20 @@ def asama_b_kur(q: pd.DataFrame, l_ham: pd.DataFrame, yontem: str, esik_kPa: flo
 # 9. RAPOR
 # ═════════════════════════════════════════════════════════════════════════════
 
+YUZDE_SUTUNLARI = {"P_derece_esik", "P_basma_15", "P_toplam", "P_Q2_15"}
+
+
 def md_tablo(df: pd.DataFrame, sutunlar: list[str], basliklar: list[str] | None = None, ondalik=2) -> str:
+    """Markdown tablo. Olasılık sütunları (YUZDE_SUTUNLARI) yüzde olarak yazılır."""
     basliklar = basliklar or sutunlar
     satirlar = ["| " + " | ".join(basliklar) + " |", "|" + "---|" * len(sutunlar)]
     for _, r in df.iterrows():
         h = []
         for s in sutunlar:
             v = r[s]
-            if isinstance(v, (float, np.floating)):
+            if s in YUZDE_SUTUNLARI and isinstance(v, (float, np.floating)) and not pd.isna(v):
+                h.append(f"%{100 * v:.1f}")
+            elif isinstance(v, (float, np.floating)):
                 h.append("NA" if pd.isna(v) else f"{v:.{ondalik}f}")
             else:
                 h.append(str(v))
@@ -929,9 +1041,9 @@ def md_tablo(df: pd.DataFrame, sutunlar: list[str], basliklar: list[str] | None 
 KOSUL_SUTUNLARI = ["reaktif_ml_g", "ph_kontrol_kod", "ph", "sicaklik_c", "sure_saat", "protein_yuzde"]
 KOSUL_BASLIK = ["MAA mL/g", "pH kod", "pH", "T °C", "t sa", "keratin %"]
 TAHMIN_SUTUNLARI = ["mu", "sd_ortalama", "sd_parti", "alt_%95", "ust_%95", "P_derece_esik",
-                    "P_basma_15", "P_toplam", "guven"]
+                    "P_basma_15", "P_toplam"]
 TAHMIN_BASLIK = ["μ %", "σ ortalama", "σ parti", "%95 alt", "%95 üst", "P(≥55)",
-                 "P(E_Q1≥15)", "P(ikisi)", "güven"]
+                 "P(E_Q1≥15)", "güven: P(ikisi)"]
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -952,6 +1064,8 @@ def calistir(args) -> None:
     sentez = csv_oku(veri / DOSYA_SENTEZ)
     hidrojel = csv_oku(veri / DOSYA_HIDROJEL)
     hedefler = csv_oku(veri / DOSYA_HEDEFLER)
+    lit_df = csv_oku(veri / DOSYA_LITERATUR)
+    lit = literatur_oncullerini_kur(lit_df, sentez)
     kendi, notlar = kendi_veriyi_oku(Path(args.kendi_veri), yontem)
     esik = float(hedefler.loc[hedefler["kod"] == "H-1", "esik"].iloc[0])
     esik_basma = float(hedefler.loc[hedefler["kod"] == "H-2", "esik"].iloc[0])
@@ -976,8 +1090,11 @@ def calistir(args) -> None:
 
     # Destekleyici satırlar eğitimde olan satırları içermez (çift sayım yok)
     destek = kat.destekleyici[~kat.destekleyici["id"].isin(kat.egitim["id"] if len(kat.egitim) else [])]
-    destek = destek.reset_index(drop=True)
-    oncul = kerma_oncul_uydur(destek, n0, n0_sd)
+    haric = tuple(args.haric.split(",")) if args.haric else DESTEKLEYICI_HARIC
+    if haric:
+        notlar.append("Öncülden çıkarılan destekleyici satırlar (--haric): " + ", ".join(haric))
+    destek = destek[~destek["id"].isin(haric)].reset_index(drop=True)
+    oncul = kerma_oncul_uydur(destek, n0, n0_sd, lit)
 
     # KerMA hiperparametreleri
     sigma, sigma_not = parti_sigmasi(kat.egitim)
@@ -987,12 +1104,12 @@ def calistir(args) -> None:
 
     model = KerMAGSR(oncul, ls, genlik, sigma)
     if len(kat.egitim):
-        model.fit(tasarim_matrisi(kat.egitim, KERMA_OZELLIKLER), kat.egitim["reaktif_ml_g"],
+        model.fit(tasarim_matrisi(kat.egitim, KERMA_OZELLIKLER), oncul_girdileri(kat.egitim),
                   kat.egitim["derece_yuzde"], kat.egitim.apply(satir_agirligi, axis=1))
 
     # 6. Doğrulama
     s3_loo, s3_loo_ozet = loo_gorev(s3, s3_oz)
-    on_loo, on_loo_ozet = loo_oncul(destek, n0, n0_sd, genlik)
+    on_loo, on_loo_ozet = loo_oncul(destek, n0, n0_sd, genlik, lit)
     k_loo, k_loo_ozet = loo_kerma(kat.egitim, oncul, ls, genlik, sigma)
     pd.concat([s3_loo.assign(model=s3_ad), on_loo.assign(model="KerMA öncülü (sağlama)"),
                k_loo.assign(model="KerMA GSR")], ignore_index=True).to_csv(sonuc / "loo_dogrulama.csv", index=False)
@@ -1024,11 +1141,15 @@ def calistir(args) -> None:
         "aktif_degiskenler": list(aktif),
         "bicim_oncul": bicim, "n_aktarim_sd": n0_sd,
         "kerma_oncul": {"Dmax": oncul.theta[0], "K_ml_g": float(np.exp(oncul.theta[1])), "n": oncul.theta[2],
+                        "tau_sa": float(np.exp(oncul.theta[3])), "c_asit": oncul.theta[4],
                         "kov": oncul.kov.tolist(), "kaynak": oncul.kaynak},
         "s3_gsr": s3_param, "s3_ozellikler": s3_oz,
         "kerma_gsr": {"uzunluk": dict(zip(KERMA_OZELLIKLER, ls.tolist())), "uzunluk_kaynak": ls_kaynak,
                       "genlik": genlik, "hiperparametre": hp_not, "sigma_parti": sigma, "sigma_not": sigma_not},
         "loo": {"S3": s3_loo_ozet, "kerma_oncul": on_loo_ozet, "kerma_gsr": k_loo_ozet},
+        "literatur": {"c": lit["c"], "c_sd": lit["c_sd"], "c_kalibrasyon": lit["c_tablo"].to_dict("records"),
+                      "c_saglama": lit["saglama"], "tau_pbs": lit.get("tau_pbs"),
+                      "tau_kb_oncul": [TAU_KB_MEDYAN_SA, TAU_KB_LOG_SD], "asit_A0": ASIT_A0},
         "MAA_referans": maa_ref, "MAA_referans_kaynak": maa_ref_kaynak,
         "asama_b": {"kriter_testi": KRITER_TESTI, "egitim_testi": EGITIM_TESTI, "p_basma_Q1": asama_b.p_basma,
                     "Q1_log_ort": asama_b.log_ort, "Q1_log_sd": asama_b.log_sd, "Q1_kaynak": asama_b.q1_kaynak,
@@ -1053,7 +1174,29 @@ def calistir(args) -> None:
             f"{a.id} (%{a.derece_yuzde:g}, {a.olcum})" for a in kat.yalniz_aralik.itertuples()))
     for n_ in kat.notlar:
         r.append(f"- Not: {n_}")
-    r.append("\n## 2. Öncül (doygunluk eğrisi)\n")
+    r.append("\n## 2. Literatür öncülleri (süre, sıcaklık, pH kontrolü × asit yükü)\n")
+    r.append("Kaynak tablo: `cikti/KerMA_literatur_v1.csv`; ayrıntılı tarama: `literatur_taramasi.md`.\n")
+    r.append(f"- **Süre (KB tamponu):** m(t) = m∞·(1 − e^(−t/τ)); τ öncülü medyan {TAU_KB_MEDYAN_SA} sa, "
+             f"log-SD {TAU_KB_LOG_SD} (Shirahama 2016: 30 dk'ya kadar artış, 1 sa sonra anlamlı fark yok).")
+    if lit.get("tau_pbs"):
+        tp = lit["tau_pbs"]
+        r.append(f"  Karşılaştırma, PBS (pH kontrolsüz, Aljaber 2025): τ = {tp['tau_sa']:.1f} sa, plato %{tp['Dinf']:.0f}. "
+                 "pH 7,4'te tepkime yavaştır; KB/pH 9'da hızlıdır. Bu yüzden süre etkisi tampona bağlıdır.")
+    r.append("- **Sıcaklık:** KB'de 35-50 °C arasında anlamlı fark yok (Shirahama 2016), oda sıcaklığında 1 sa'te "
+             "%77-91 (Grijalva 2023). Ortalama sıcaklıktan bağımsız; GSR uzunluk ölçeği 15 °C. 60 °C üstü zincir "
+             "bozunması riski nedeniyle arama 40-55 °C.")
+    r.append(f"- **pH kontrolü × asit yükü:** yalnız başta pH ayarında (B) x_etkin = x/(1 + c·max(asit yükü − {ASIT_A0}, 0)); "
+             f"porsiyonlu ekleme + pH yeniden ayarında (P) kayıp yok. c = {lit['c']:.2f} ± {lit['c_sd']:.2f} "
+             "(aktarım belirsizliği dahil).\n")
+    r.append(md_tablo(lit["c_tablo"], ["id", "olcum", "x", "asit_yuku", "derece", "x_etkin", "eta", "c"],
+                      ["satır", "ölçüm", "MAA mL/g", "asit yükü", "derece %", "ideal eğride eşdeğer mL/g", "η", "c"], 3))
+    sg = lit["saglama"]
+    r.append(f"\nSağlama ({sg['id']}, asit yükü {sg['asit_yuku']:.2f}): η = {sg['eta']:.3f} → tahmin %{sg['tahmin']:.1f}, "
+             f"gerçek %{sg['gercek']:.2f}.\n")
+    r.append("Lee 2015 Tablo 1 (jelatin, 0,1 mL/g, 50 °C, 3 sa, 6 porsiyon; TNBS): pH yeniden ayarının etkisi\n")
+    r.append(md_tablo(lit["ph_kontrol"], ["id", "cozucu_tampon", "ph_kontrol_kod", "derece_yuzde", "derece_sd"],
+                      ["satır", "tampon", "pH kod", "derece %", "SD"]))
+    r.append("\n## 2b. Öncül (doygunluk eğrisi)\n")
     r.append(f"Jelatin görevlerinin ortak biçim parametresi n = {n0:.2f} ± {bicim['n_se']:.2f}; "
              f"aktarım belirsizliği eklenince ± {n0_sd:.2f}.\n")
     bt = pd.DataFrame([{"görev": k, **v} for k, v in bicim["gorevler"].items()])
@@ -1061,7 +1204,10 @@ def calistir(args) -> None:
                       ["görev", "satır", "Dmax %", "K (mL/g)", "artık SD"], 3))
     sd_th = np.sqrt(np.diag(oncul.kov))
     r.append(f"\nKerMA öncülü ({oncul.kaynak}): Dmax = {oncul.theta[0]:.1f} ± {sd_th[0]:.1f}, "
-             f"K = {np.exp(oncul.theta[1]):.3f} mL/g (log K ± {sd_th[1]:.2f}), n = {oncul.theta[2]:.2f} ± {sd_th[2]:.2f}.")
+             f"K = {np.exp(oncul.theta[1]):.3f} mL/g (log K ± {sd_th[1]:.2f}), n = {oncul.theta[2]:.2f} ± {sd_th[2]:.2f}, "
+             f"τ = {np.exp(oncul.theta[3]):.2f} sa (log τ ± {sd_th[3]:.2f}), c = {oncul.theta[4]:.2f} ± {sd_th[4]:.2f}.")
+    r.append("A01'in tepkime süresi bilinmediği için öncülde A01'e süre çarpanı uygulanmadı (plato sayıldı); "
+             "A06 KB tamponunda olmadığı için süre çarpanı yalnız KB satırlarına uygulanır.")
     k_tnbs = bicim["gorevler"]["S2 jelatin/KB/TNBS"]["K_ml_g"]
     r.append(f"Örtük keratin/jelatin(KB, TNBS) MAA oranı K_keratin / K_jelatin = "
              f"{np.exp(oncul.theta[1]) / k_tnbs:.1f} kat (PDF B2/K16: ~6 kat).\n")
@@ -1106,11 +1252,11 @@ def calistir(args) -> None:
                       ["koşul", "MAA mL/g", "pH kod"] + TAHMIN_BASLIK + ["μ−1,645σ"] + q2_bas))
     r.append("\nσ ortalama: koşulun gerçek ortalamasının belirsizliği. σ parti: tek bir yeni partinin "
              "belirsizliği (H-1 parti başına sağlanmalı, bu yüzden P(≥55) σ parti ile hesaplanır). "
-             "P(ikisi) = P(≥55) × P(E_Q1≥15). Güven: yüksek ≥ 0,95; orta 0,80-0,95; düşük < 0,80.")
+             "Güven = P(ikisi) = P(≥55) × P(E_Q1≥15): bir partinin iki kriteri birlikte sağlama olasılığı.")
     if not len(kat.egitim):
-        r.append("\nEğitim satırı olmadığından tahminler yalnız MAA miktarına (öncül eğri) bağlıdır; "
-                 "pH kontrol biçimi, pH, sıcaklık, süre ve keratin derişiminin etkisini model henüz bilmiyor. "
-                 "Bu yüzden örneğin D1 ile D2 aynı çıkar; farkı ancak deney gösterecek.")
+        r.append("\nKerMA eğitim satırı olmadığından tahminler öncüle dayanır: MAA miktarı (doygunluk eğrisi), "
+                 "süre (τ kinetiği) ve pH kontrolü × asit yükü (c) literatürden; sıcaklığın ortalama etkisi sıfır "
+                 "kabul edilir, yalnız belirsizliğe katkı yapar. pH değeri ve keratin derişiminin etkisi bilinmiyor.")
     elif bilgisiz:
         r.append(f"\nEğitim verisinde hiç değişmeyen girdiler (model bunların etkisini henüz bilmiyor): "
                  f"{', '.join(bilgisiz)}. Bu girdilerde farklı koşulların tahmini aynı çıkar.")
@@ -1152,6 +1298,7 @@ def arguman_ayristir(argv=None):
     p.add_argument("--yontem", default="TNBS", choices=["TNBS", "NMR"], help="hedef ölçüm yöntemi (K7)")
     p.add_argument("--aktif", default=None,
                    help="aramada değişecek girdiler, virgülle (varsayılan: reaktif_ml_g,ph_kontrol_kod)")
+    p.add_argument("--haric", default=None, help="öncülden çıkarılacak destekleyici satırlar, virgülle (ör. A04)")
     p.add_argument("--p-hedef", type=float, default=0.95, help="P(derece ≥ 55) uygunluk eşiği (Bölüm 1)")
     return p.parse_args(argv)
 
