@@ -12,7 +12,7 @@ python3 -m venv .venv
 ```
 
 Veri dosyaları `cikti/` klasöründe olmalıdır: `KerMA_sentez_v3.csv`, `KerMA_hidrojel_v3.csv`,
-`KerMA_hedefler_v3.csv`. (Repo herkese açıkken veri dosyaları repoda tutulmuyor.)
+`KerMA_hedefler_v3.csv` (repoda mevcut).
 
 ## Çalıştırma
 
