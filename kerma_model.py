@@ -1300,7 +1300,6 @@ def calistir(args) -> None:
 
     # 2. Kategoriler
     kat = verileri_kategorile(sentez, kendi, hidrojel, hedefler, yontem, notlar)
-    kat.kayit.to_csv(sonuc / "veri_kategorileri.csv", index=False)
 
     # 4-5. Biçim öncülü ve S3 görev GSR'si
     bicim = ortak_bicim_uydur(kat.gorevler)
@@ -1319,6 +1318,11 @@ def calistir(args) -> None:
     for h, gerekce in haric.items():
         notlar.append(f"{h} öncülden çıkarıldı: {gerekce}.")
     destek = destek[~destek["id"].isin(list(haric))].reset_index(drop=True)
+    # Kategori kaydı öncülden çıkarılan satırları da göstersin (rapor bölüm 1 ve veri_kategorileri.csv)
+    cikan = kat.kayit["id"].isin(list(haric)) & (kat.kayit["kategori"] == "destekleyici (öncül)")
+    kat.kayit.loc[cikan, "kategori"] = "dışarıda (öncülden çıkarıldı)"
+    kat.kayit.loc[cikan, "gerekce"] = kat.kayit.loc[cikan, "id"].map(haric)
+    kat.kayit.to_csv(sonuc / "veri_kategorileri.csv", index=False)
 
     # KerMA modeli (taban) ve stres senaryoları
     taban = kerma_modeli_kur(kat.egitim, destek, bicim, s3_param, lit)

@@ -2,7 +2,7 @@ id,sistem,kalite,olcum,kategori,gerekce
 A01,S1,C,TNBS,destekleyici (öncül),kalite C; eksik girdi: sure_saat
 A02,S1,C,TNBS,yalnız aralık/sağlama,mL/g bilinmiyor
 A03,S1,C,TNBS,yalnız aralık/sağlama,mL/g bilinmiyor
-A04,S1,B,NMR,destekleyici (öncül),ölçüm NMR
+A04,S1,B,NMR,dışarıda (öncülden çıkarıldı),"derece doğrulanamadı: Jiang 2026 %80 değerini Bedir 2024'e dayandırıyor, Bedir 2024 ise KerMA derecesi bildirmiyor (%80/%85, Hoch ve ark.'nın jelatin sonucunun alıntısı)"
 A05,S1,D,TNBS,yalnız aralık/sağlama,mL/g bilinmiyor
 A06,S1,C,,destekleyici (öncül),"kalite C; ölçüm bilinmiyor; eksik girdi: ph, kod_B, kod_P, kod_S, asit_yuku_orani"
 B03,S2,A,TNBS,görev: S2 jelatin/KB/TNBS,eğri biçimi ve ölçek aktarımı

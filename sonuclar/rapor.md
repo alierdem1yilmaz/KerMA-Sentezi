@@ -6,8 +6,9 @@ Hedef: **TNBS derecesi**. Zorunlu kriterler: H-1 (derece ≥ %55, P ≥ 0.95) ve
 
 | kategori | satır |
 |---|---|
-| destekleyici (öncül) | 3 |
+| destekleyici (öncül) | 2 |
 | dışarıda | 21 |
+| dışarıda (öncülden çıkarıldı) | 1 |
 | görev: S2 jelatin/KB/TNBS | 6 |
 | görev: S3 jelatin/DPBS/NMR | 24 |
 | yalnız aralık/sağlama | 3 |
