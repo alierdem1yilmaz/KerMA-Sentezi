@@ -50,9 +50,12 @@ Varsayılan aramada MAA miktarı, pH kontrol biçimi, sıcaklık ve süre deği�
 `kendi_veri/KerMA_Q_sablon.csv` → `kendi_veri/KerMA_Q_satirlari.csv`. Her satırda `kerma_partisi`
 sütunu ilgili L satırının `id`'sini, `test` sütunu `Q1` veya `Q2` değerini taşır.
 
-- **Q1** (GelMA/KerMA 32/8, H04 koşulları): H-2 kriterinin (≥ 15 kPa) değerlendirildiği test.
+- **Q1** (GelMA/KerMA 32/8, H04 koşulları): H-2 (≥ 15 kPa), H-3 (şişme %300-600), H-4 (7. gün kalan
+  kütle ≥ %50) ve H-5 (canlılık ≥ %70) kriterlerinin değerlendirildiği test.
 - **Q2** (yalnız KerMA %20, LAP %0,25, 405 nm, 12 mW/cm², 90 s): Aşama B modelinin eğitim verisi.
-  En az 8 Q2 satırı olunca derece → basma modülü GSR'si kurulur.
+  En az 8 Q2 satırı olunca derece → basma modülü, şişme ve 7. gün kalan kütle GSR'leri kurulur.
+
+Ölçülmeyen değeri boş bırakın; bir Q satırında yalnız ölçülen kriterler sayılır.
 
 En az 10 L satırı olduğunda uzunluk ölçekleri ve genlik veriden öğrenilir. Aynı koşulda tekrarlanan
 partiler parti SD'sini (σ ≈ 5 öncülü) günceller.
@@ -72,5 +75,28 @@ f(x): Matérn 5/2 ARD GSR (scikit-learn çekirdeği); ölçekler S3'ten aktarıl
 
 Öncül parametrelerinin belirsizliği kovaryansa `J Σθ Jᵀ` olarak eklenir; veri geldikçe o da daralır.
 Öneri, Bölüm 1 optimumuna göre kısıtlı beklenen iyileşmeyle yapılır: P(derece ≥ 55) ≥ 0,95 iken en az MAA.
+
+### Beş kriter
+
+| kod | kriter | eşik | öncelik | modeldeki rolü |
+|---|---|---|---|---|
+| H-1 | metakrilasyon derecesi | ≥ %55 (parti başına) | zorunlu | P(≥ 55) ≥ 0,95 (K15) ve ortalama ≥ %65; güvenin parçası |
+| H-2 | basma modülü | ≥ 15 kPa, Q1 testinde | zorunlu | P(E_Q1 ≥ 15) ≥ 0,90; güvenin parçası |
+| H-3 | şişme | %300-600, Q1 | ikincil | K20: ortalama derece %70-80 bandı sıralamada önce gelir |
+| H-4 | bozunma | 7. gün kalan kütle ≥ %50, Q1 (ekip kararı) | ikincil | K20: derece ≥ %65, tercihen %70-80 |
+| H-5 | hücre canlılığı | ≥ %70, Q1 | ikincil | K10: diyaliz ≥ 7 gün (12-14 kDa) sabit protokol |
+
+Güven = P(H-1) × P(H-2). H-3, H-4 ve H-5'in Q1 sonuçları raporda "geçen / ölçülen" olarak izlenir;
+en az 8 Q2 sonucu olunca derece → basma modülü, şişme ve kalan kütle GSR'leri kurulur (bilgi amaçlı).
+H-4 şimdiye kadar Q1'de hiç sağlanmadı (H04: 5 günde %100 kütle kaybı); sentez buna yalnız dereceyi
+yükselterek katkı yapabilir, ışık dozu ve formülasyon bu modelin dışındadır.
+
+### Temkinli güven (stres testleri)
+
+Model beş kötü senaryoda yeniden kurulur: keratin 4 kat yavaş tepkimeye girerse, parti farkı 7 puansa,
+A06'ya daha az güvenilirse, eğri biçimi iki kat belirsizse, Q1 basma modülü iki kat değişkense.
+Temkinli güven bu senaryolardaki (taban dahil) en düşük güvendir. En güvenilir koşullar listesinde
+aynı MAA miktarında temkinli güveni en yüksek süre seçilir (1 puandan küçük farkta kısa süre).
+Senaryo büyüklükleri `kerma_model.py` bölüm 0.7c'de (`STRES_TESTLERI`).
 
 Kodda `VARSAYIM` diye işaretli değerler kaynakta yoktur; doğrulanmamış başlangıç değerleridir.

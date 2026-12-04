@@ -20,6 +20,15 @@ derece(x) = m(x) + f(x) + ε
 GSR eğitimine yalnız S1 + kalite A/B + seçilen ölçüm yöntemi (varsayılan TNBS) + girdileri
 eksiksiz satırlar ve kendi L satırlarınız girer (Kural 1-5). Eksik değer asla doldurulmaz.
 
+Beş kriter (Bölüm 1; ayrıntı: bölüm 0.7b)
+------------------------------------------
+  H-1 derece ≥ %55, H-2 basma modülü ≥ 15 kPa (Q1): zorunlu; güven = P(H-1) × P(H-2)
+  H-3 şişme %300-600, H-4 bozunma (7. gün kalan kütle ≥ %50): ikincil; Q verisi gelene kadar
+      derece kuralıyla (K20): ortalama derece ≥ %65, tercihen %70-80
+  H-5 canlılık ≥ %70: ikincil; saflaştırmaya bağlı (K10): diyaliz ≥ 7 gün sabit
+Temkinli güven: bölüm 0.7c'deki stres senaryolarında (taban dahil) en düşük güven; aynı MAA'da
+en sağlam süreyi seçmek için kullanılır.
+
 Kullanım
 --------
     python kerma_model.py                      # varsayılan: TNBS hedefi, ilk tur arama
@@ -186,6 +195,45 @@ VARSAYILAN_Q_VERI = PROJE / "kendi_veri" / "KerMA_Q_satirlari.csv"
 Q_SABLON_SUTUNLARI = ["id", "kerma_partisi", "test", "basma_modulu_kPa", "basma_sd", "n",
                       "sisme_yuzde", "denge_dk", "kalan_kutle_7gun_yuzde", "canlilik_yuzde",
                       "hucre_yontem", "not"]
+
+# ── 0.7b Beş kriterin modeldeki rolü (Bölüm 1, K10, K15, K18-K20) ─────────────
+# H-1, H-2 (birinci aşama, zorunlu): güven = P(H-1) × P(H-2); uygunluk P(H-1) ≥ 0,95 ve P(H-2) ≥ 0,90.
+# H-3 şişme, H-4 bozunma (ikincil): ilk 8-10 Q testine kadar kural tabanlı (Bölüm 13). Sentez bu ikisini
+#   yalnız derece üzerinden etkiler (K20): yüksek derece bozunmayı yavaşlatır, aşırı derece şişmeyi %300'ün
+#   altına iter. Bu yüzden ortalama derece en az %65 (zorunlu), tercihen %70-80 (sıralamada önce gelir).
+# H-5 canlılık (ikincil): sentez koşuluna değil saflaştırmaya bağlıdır (K10): diyaliz ≥ 7 gün sabit tutulur.
+# H-3, H-4, H-5 de H-2 gibi Q1'de değerlendirilir; derece → özellik ilişkisi Q2'den öğrenilir
+# (ekip kararının, 2026-12-03, ikincil kriterlere uzantısı).
+DERECE_ORTALAMA_MIN = 65.0            # K15 (parti σ ölçülmemişken) ve K20: ortalama derecenin alt sınırı
+DERECE_TERCIH_BANDI = (70.0, 80.0)    # K20: tercih edilen ortalama derece bandı (H-3 ve H-4 için)
+H4_KALAN_KUTLE_MIN = 50.0             # Ekip kararı (2026-12-04): 7. gün kalan kütle ≥ %50 ise H-4 geçer
+DIYALIZ_MIN_GUN = 7                   # K10 ve Bölüm 13 sabitleri: 12-14 kDa, ≥ 7 gün (H-5)
+Q1_REFERANS_SATIRI = "H04"            # hidrojel tablosunda Q1 koşullarındaki tek ölçüm (Bedir 2024)
+# Q2'de derece → özellik GSR'leri (ASAMA_B_GSR_MIN_SATIR satırdan sonra; bilgi amaçlı, kriter Q1'de):
+# sütun → (hedef dönüşümü, kriter kodu, rapordaki kısa ad)
+Q2_OZELLIKLER = {
+    "basma_modulu_kPa": ("log", "H-2", "E"),
+    "sisme_yuzde": ("log", "H-3", "şişme"),
+    "kalan_kutle_7gun_yuzde": ("dogrusal", "H-4", "kalan kütle"),
+}
+
+# ── 0.7c Stres testleri ve temkinli güven (ekip kararı 2026-12-04) ─────────────
+# Bilinmeyenler kötü çıkarsa güven ne olur? Her senaryo ayrı bir model kurar; temkinli güven, taban
+# model dahil bütün senaryoların en düşük güvenidir. PDF eşiklerini taban modelde geçen koşullar içinde,
+# aynı MAA miktarında temkinli güveni en yüksek olan (ör. daha uzun süre) seçilir.
+# Stres büyüklükleri VARSAYIM'dır: bilinen aralıkların kötü ucuna yakın seçildi.
+STRES_TESTLERI = {
+    "yavaş tepkime": ({"tau_kb_medyan": 1.0},
+                      "keratin jelatinden 4 kat yavaş tepkimeye girer (τ 15 dk → 1 sa); keratinde süre ölçülmedi"),
+    "parti farkı σ 7": ({"sigma_parti": 7.0},
+                        "partiden partiye fark 5 yerine 7 puan (K8: KerMA tekrar SD'si 2,5-8)"),
+    "A06'ya az güven": ({"ek_sd": {"A06": 15.0}},
+                        "A06'nın ek sapması 8 → 15 puan (doğrulanmamış, PBS, ölçüm yöntemi bilinmiyor)"),
+    "eğri biçimi ×2": ({"n_aktarim_orani": 0.60},
+                       "jelatin → keratin eğri biçimi aktarım belirsizliği ±%30 → ±%60"),
+    "basma değişkenliği ×2": ({"q1_log_sd": 1.0},
+                              "Q1 basma modülünün parti log-SD'si 0,5 → 1,0 (H-2)"),
+}
 
 SONRAKI_DENEY_SAYISI = 3
 GUVENILIR_SAYISI = 5
@@ -498,19 +546,27 @@ def ortak_bicim_uydur(gorevler: dict[str, pd.DataFrame]) -> dict:
     return sonuc
 
 
-def destekleyici_sd(df: pd.DataFrame) -> np.ndarray:
-    ek = np.array([DESTEKLEYICI_EK_SD.get(i, (DESTEKLEYICI_VARSAYILAN_EK_SD, ""))[0] for i in df["id"]])
+def destekleyici_sd(df: pd.DataFrame, sigma_parti: float | None = None,
+                    ek_sd: dict[str, float] | None = None) -> np.ndarray:
+    """Destekleyici satırın toplam SD'si. sigma_parti ve ek_sd stres testlerinde varsayılanın yerine geçer."""
+    sigma_parti = SIGMA_PARTI if sigma_parti is None else sigma_parti
+    tablo = {**{k: v[0] for k, v in DESTEKLEYICI_EK_SD.items()}, **(ek_sd or {})}
+    ek = np.array([tablo.get(i, DESTEKLEYICI_VARSAYILAN_EK_SD) for i in df["id"]])
     teknik = df["derece_sd"].fillna(0).to_numpy(float)
-    return np.sqrt(SIGMA_PARTI**2 + teknik**2 + ek**2)
+    return np.sqrt(sigma_parti**2 + teknik**2 + ek**2)
 
 
-def kerma_oncul_uydur(destek: pd.DataFrame, n0: float, n0_sd: float, lit: dict) -> MekanistikOncul:
+def kerma_oncul_uydur(destek: pd.DataFrame, n0: float, n0_sd: float, lit: dict,
+                      tau_kb_medyan: float | None = None, sigma_parti: float | None = None,
+                      ek_sd: dict[str, float] | None = None) -> MekanistikOncul:
     """KerMA Dmax ve K'sını destekleyici satırlardan kestirir; n (jelatin biçimi), τ (Shirahama) ve
-    c (Lee + MAR kalibrasyonu) öncül olarak girer ve veriyle birlikte güncellenir."""
+    c (Lee + MAR kalibrasyonu) öncül olarak girer ve veriyle birlikte güncellenir.
+    Son üç argüman yalnız stres testlerinde verilir (varsayılan: bölüm 0 değerleri)."""
     Z = oncul_girdileri(destek)
     y = destek["derece_yuzde"].to_numpy(float)
-    s = destekleyici_sd(destek)
-    lt0, lt_sd = np.log(TAU_KB_MEDYAN_SA), TAU_KB_LOG_SD
+    s = destekleyici_sd(destek, sigma_parti, ek_sd)
+    lt0 = np.log(TAU_KB_MEDYAN_SA if tau_kb_medyan is None else tau_kb_medyan)
+    lt_sd = TAU_KB_LOG_SD
     c0, c_sd = lit["c"], lit["c_sd"]
 
     def artik(p):
@@ -677,11 +733,12 @@ class KerMAGSR:
                         np.concatenate([self.y, y_yeni]), agirlik)
 
 
-def parti_sigmasi(egitim: pd.DataFrame) -> tuple[float, str]:
-    """K8: σ_parti = 5 öncülünü L satırlarındaki tekrar partilerle birleştirir."""
+def parti_sigmasi(egitim: pd.DataFrame, sigma0: float | None = None) -> tuple[float, str]:
+    """K8: σ_parti = 5 öncülünü L satırlarındaki tekrar partilerle birleştirir (sigma0: stres testi öncülü)."""
+    s0 = SIGMA_PARTI if sigma0 is None else sigma0
     l = egitim[egitim["lab"] == KENDI_LAB] if len(egitim) else egitim
     if len(l) < 2:
-        return SIGMA_PARTI, f"öncül değer {SIGMA_PARTI} (K8); tekrar parti verisi yok"
+        return s0, f"öncül değer {s0} (K8); tekrar parti verisi yok"
     anahtar = l[KERMA_OZELLIKLER].round(4).astype(str).agg("|".join, axis=1)
     ss, sd = 0.0, 0
     for _, g in l.groupby(anahtar):
@@ -689,9 +746,9 @@ def parti_sigmasi(egitim: pd.DataFrame) -> tuple[float, str]:
             ss += float(np.sum((g["derece_yuzde"] - g["derece_yuzde"].mean()) ** 2))
             sd += len(g) - 1
     if sd == 0:
-        return SIGMA_PARTI, f"öncül değer {SIGMA_PARTI} (K8); aynı koşulda tekrar yok"
-    s2 = (SIGMA_PARTI_ONCUL_SD * SIGMA_PARTI**2 + ss) / (SIGMA_PARTI_ONCUL_SD + sd)
-    return float(np.sqrt(s2)), f"öncül {SIGMA_PARTI} ile {sd} serbestlik dereceli L tekrarları birleştirildi"
+        return s0, f"öncül değer {s0} (K8); aynı koşulda tekrar yok"
+    s2 = (SIGMA_PARTI_ONCUL_SD * s0**2 + ss) / (SIGMA_PARTI_ONCUL_SD + sd)
+    return float(np.sqrt(s2)), f"öncül {s0} ile {sd} serbestlik dereceli L tekrarları birleştirildi"
 
 
 def kerma_uzunluklari(s3_param: dict | None) -> tuple[np.ndarray, dict]:
@@ -727,6 +784,40 @@ def kerma_hiperparametre_ogren(egitim, oncul, ls0, genlik0, sigma) -> tuple[np.n
     gsr = GaussianProcessRegressor(cek, alpha=alpha, n_restarts_optimizer=8, random_state=TOHUM).fit(X, r)
     return (np.atleast_1d(gsr.kernel_.k2.length_scale).astype(float),
             float(np.sqrt(gsr.kernel_.k1.constant_value)), "veriden öğrenildi (öncül ±5 kat sınır)")
+
+
+@dataclass
+class ModelKurulumu:
+    """Aşama A modelinin kurulumu (taban model veya bir stres senaryosu)."""
+    model: KerMAGSR
+    oncul: MekanistikOncul
+    n0: float
+    n0_sd: float
+    sigma: float
+    sigma_not: str
+    ls: np.ndarray
+    ls_kaynak: dict
+    genlik: float
+    hp_not: str
+
+
+def kerma_modeli_kur(egitim: pd.DataFrame, destek: pd.DataFrame, bicim: dict, s3_param: dict, lit: dict,
+                     senaryo: dict | None = None) -> ModelKurulumu:
+    """Öncülü ve GSR'yi kurar, eğitim satırlarını modele işler. senaryo (STRES_TESTLERI) verilirse
+    ilgili varsayımlar (τ, σ_parti, ek SD, n aktarım belirsizliği) onunla değiştirilir."""
+    s = senaryo or {}
+    n0 = bicim["n"]
+    n0_sd = float(np.sqrt(bicim["n_se"] ** 2 + (s.get("n_aktarim_orani", N_AKTARIM_SD_ORANI) * n0) ** 2))
+    oncul = kerma_oncul_uydur(destek, n0, n0_sd, lit, s.get("tau_kb_medyan"), s.get("sigma_parti"), s.get("ek_sd"))
+    sigma, sigma_not = parti_sigmasi(egitim, s.get("sigma_parti"))
+    ls0, ls_kaynak = kerma_uzunluklari(s3_param)
+    genlik0 = float(np.clip(s3_param["genlik"], *ARTIK_GENLIK_SINIRI))
+    ls, genlik, hp_not = kerma_hiperparametre_ogren(egitim, oncul, ls0, genlik0, sigma)
+    model = KerMAGSR(oncul, ls, genlik, sigma)
+    if len(egitim):
+        model.fit(tasarim_matrisi(egitim, KERMA_OZELLIKLER), oncul_girdileri(egitim),
+                  egitim["derece_yuzde"], egitim.apply(satir_agirligi, axis=1))
+    return ModelKurulumu(model, oncul, n0, n0_sd, sigma, sigma_not, ls, ls_kaynak, genlik, hp_not)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -816,6 +907,11 @@ def tahmin_et(model: KerMAGSR, kosullar: pd.DataFrame, esik: float) -> pd.DataFr
     out["ust_%95"] = mu + 1.96 * sy
     out["alt_sinir_1.645"] = mu - 1.645 * sy   # K15 kısıtı: ≥ eşik olmalı
     out["P_derece_esik"] = norm.sf((esik - mu) / sy)
+    # K15/K20: ortalama derece alt sınırı ve tercih bandı (H-3, H-4 için kural tabanlı)
+    alt, ust = DERECE_TERCIH_BANDI
+    out["derece_min_ok"] = mu >= DERECE_ORTALAMA_MIN
+    out["bantta"] = (mu >= alt) & (mu <= ust)
+    out["P_bant"] = norm.cdf((ust - mu) / sy) - norm.cdf((alt - mu) / sy)   # bir partinin bantta olma olasılığı
     return out
 
 
@@ -824,12 +920,12 @@ def tahmin_et(model: KerMAGSR, kosullar: pd.DataFrame, esik: float) -> pd.DataFr
 # ═════════════════════════════════════════════════════════════════════════════
 
 def en_az_maa_uygun(model, kosullar, esik, p_hedef, basma_uygun=True) -> float | None:
-    """P(derece ≥ eşik) ≥ p_hedef olan koşulların en küçük MAA miktarı (yoksa None).
-    H-2 kısıtı (Q1) sağlanmıyorsa hiçbir koşul uygun değildir."""
+    """P(derece ≥ eşik) ≥ p_hedef ve ortalama derece ≥ DERECE_ORTALAMA_MIN (K15, K20) olan koşulların
+    en küçük MAA miktarı (yoksa None). H-2 kısıtı (Q1) sağlanmıyorsa hiçbir koşul uygun değildir."""
     if not len(kosullar) or not basma_uygun:
         return None
     t = tahmin_et(model, kosullar, esik)
-    u = t[t["P_derece_esik"] >= p_hedef]
+    u = t[(t["P_derece_esik"] >= p_hedef) & t["derece_min_ok"]]
     return float(u["reaktif_ml_g"].min()) if len(u) else None
 
 
@@ -901,141 +997,262 @@ def sonraki_deneyler(model, adaylar, egitim, esik, p_hedef, sayi, asama_b) -> tu
     return asil, (None if not secilen else secilen[0]["MAA_referans"].iloc[0]), kaynak
 
 
-def guvenilir_oneriler(model, adaylar, esik, p_hedef, sayi, asama_b) -> pd.DataFrame:
-    """Bölüm 1 optimumu: P(derece ≥ 55) ≥ 0,95 ve P(E_Q1 ≥ 15) ≥ 0,90 sağlayanlar içinde en az MAA,
-    en kısa süre. Yeterli uygun koşul yoksa en yüksek olasılıklılar (uygun değil diye işaretli) eklenir.
-    Modelce ayırt edilemeyen (aynı μ, σ) koşullardan yalnız referansa en yakını tutulur."""
-    t = asama_b.ekle(tahmin_et(model, adaylar, esik))
-    t["uygun"] = (t["P_derece_esik"] >= p_hedef) & asama_b.basma_uygun
+def guvenilir_oneriler(model, adaylar, esik, p_hedef, sayi, asama_b, stres) -> pd.DataFrame:
+    """Bölüm 1 optimumu, beş kriterle:
+    uygun  = P(derece ≥ 55) ≥ 0,95 (H-1) ve P(E_Q1 ≥ 15) ≥ 0,90 (H-2) ve ortalama derece ≥ %65 (K15, K20).
+    sıra   = önce ortalaması %70-80 bandında olanlar (K20: H-3, H-4), sonra en az MAA; aynı MAA'da
+             temkinli güveni en yüksek olan (stres testleri), sonra en kısa süre ve referansa yakınlık.
+    H-5 sentez koşulundan bağımsızdır (diyaliz ≥ 7 gün sabit). Yeterli uygun koşul yoksa en yüksek
+    olasılıklılar (uygun değil diye işaretli) eklenir."""
+    t = stres.ekle(asama_b.ekle(tahmin_et(model, adaylar, esik)), esik)
+    t["uygun"] = (t["P_derece_esik"] >= p_hedef) & asama_b.basma_uygun & t["derece_min_ok"]
     t = _esitlik_bozucu(t)
-    # Her (MAA, pH kontrolü) çifti için tek satır: uygunsa en kısa süreli ve referansa en yakın olanı,
-    # değilse olasılığı en yüksek olanı
-    uygun = (t[t["uygun"]].sort_values(["reaktif_ml_g", "sure_saat", "_uzak"])
+    # Temkinli güven tam yüzde puanıyla karşılaştırılır: 1 puandan küçük farklar için süre uzatılmaz.
+    t["_temk_sira"] = (100 * t["P_temkinli"]).round()
+    # Her (MAA, pH kontrolü) çifti için tek satır: uygunsa temkinli güveni en yüksek (eşitse en kısa
+    # süreli, referansa en yakın) olanı, değilse olasılığı en yüksek olanı
+    uygun = (t[t["uygun"]].sort_values(["bantta", "reaktif_ml_g", "_temk_sira", "sure_saat", "_uzak"],
+                                       ascending=[False, True, False, True, True])
              .drop_duplicates(["reaktif_ml_g", "ph_kontrol_kod"]))
-    diger = (t[~t["uygun"]].sort_values(["P_toplam", "_uzak"], ascending=[False, True])
+    diger = (t[~t["uygun"]].sort_values(["P_toplam", "P_temkinli", "_uzak"], ascending=[False, False, True])
              .drop_duplicates(["reaktif_ml_g", "ph_kontrol_kod"]))
     return pd.concat([uygun, diger]).head(sayi).reset_index(drop=True)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
-# 8b. AŞAMA B: basma modülü (kriter Q1'de, model eğitimi Q2'de)
+# 8b. AŞAMA B: beş kriterin ürün tarafı (kriterler Q1'de, derece → özellik öğrenmesi Q2'de)
+#     H-2       : P(E_Q1 ≥ 15 kPa); öncül H04 tek ölçümü, kendi Q1 ölçümleriyle güncellenir (log-normal)
+#     H-3/4/5   : Q1 kanıtı (H04 + kendi Q1 ölçümleri; geçen / ölçülen); sentez koşulundan bağımsız
+#     Q2        : derece → E, şişme ve 7. gün kalan kütle GSR'leri (≥ ASAMA_B_GSR_MIN_SATIR satır; bilgi amaçlı)
+# 8c. STRES TESTLERİ: temkinli güven
 # ═════════════════════════════════════════════════════════════════════════════
+
+Q_SAYISAL_SUTUNLAR = ("basma_modulu_kPa", "sisme_yuzde", "kalan_kutle_7gun_yuzde", "canlilik_yuzde")
+
 
 def q_verisini_oku(yol: Path) -> tuple[pd.DataFrame, list[str]]:
     if not yol.exists():
-        return pd.DataFrame(columns=Q_SABLON_SUTUNLARI), [f"Q veri dosyası yok ({yol.name}); Q satırı kullanılmadı."]
-    q = csv_oku(yol)
-    eksik = [s for s in Q_SABLON_SUTUNLARI if s not in q.columns]
-    if eksik:
-        raise ValueError(f"{yol.name} şu sütunları içermiyor: {eksik}")
-    q["basma_modulu_kPa"] = pd.to_numeric(q["basma_modulu_kPa"], errors="coerce")
-    return q, []
+        q, notlar = pd.DataFrame(columns=Q_SABLON_SUTUNLARI), [f"Q veri dosyası yok ({yol.name}); Q satırı kullanılmadı."]
+    else:
+        q, notlar = csv_oku(yol), []
+        eksik = [s for s in Q_SABLON_SUTUNLARI if s not in q.columns]
+        if eksik:
+            raise ValueError(f"{yol.name} şu sütunları içermiyor: {eksik}")
+    for s in Q_SAYISAL_SUTUNLAR:
+        q[s] = pd.to_numeric(q[s], errors="coerce")
+    return q, notlar
+
+
+@dataclass
+class KriterEsikleri:
+    """KerMA_hedefler_v3.csv'deki beş kriterin eşikleri."""
+    derece: float                    # H-1: derece ≥ (%)
+    basma_kPa: float                 # H-2: basma modülü ≥ (kPa)
+    sisme: tuple[float, float]       # H-3: şişme aralığı (%)
+    bozunma_gun: float               # H-4: ≥ gün; o gün kalan kütle ≥ H4_KALAN_KUTLE_MIN
+    canlilik: float                  # H-5: canlılık ≥ (%, kontrole göre)
+
+
+def kriter_esikleri(hedefler: pd.DataFrame) -> KriterEsikleri:
+    e = dict(zip(hedefler["kod"], hedefler["esik"].astype(str).str.strip()))
+    alt, ust = (float(v) for v in e["H-3"].split("-"))
+    return KriterEsikleri(float(e["H-1"]), float(e["H-2"]), (alt, ust), float(e["H-4"]), float(e["H-5"]))
+
+
+def kriter_gecer(kod: str, v, e: KriterEsikleri):
+    """Ölçülen (veya örneklenen) değerin kriteri geçip geçmediği (H-2, H-3, H-4, H-5)."""
+    v = np.asarray(v, float)
+    if kod == "H-2":
+        return v >= e.basma_kPa
+    if kod == "H-3":
+        return (v >= e.sisme[0]) & (v <= e.sisme[1])
+    if kod == "H-4":
+        return v >= H4_KALAN_KUTLE_MIN
+    if kod == "H-5":
+        return v >= e.canlilik
+    raise ValueError(kod)
+
+
+def q1_basma_olasiligi(q: pd.DataFrame, esik_kPa: float, parti_log_sd: float) -> tuple[float, float, float, str]:
+    """H-2: P(E_Q1 ≥ eşik). Öncül H04 tek ölçümü (log-normal); kendi Q1 ölçümleriyle güncellenir.
+    Döner: (olasılık, log ortalama, log SD, kaynak)."""
+    q1 = q[(q["test"] == KRITER_TESTI) & (q["basma_modulu_kPa"] > 0)]
+    on_log = np.log(Q1_ONCUL_KPA)
+    if len(q1) == 0:
+        log_ort = on_log
+        log_sd = float(np.sqrt((Q1_ONCUL_SD_KPA / Q1_ONCUL_KPA) ** 2 + parti_log_sd**2))
+        kaynak = (f"{Q1_REFERANS_SATIRI} tek ölçümü ({Q1_ONCUL_KPA:g} ± {Q1_ONCUL_SD_KPA:g} kPa; KerMA derecesi "
+                  f"bilinmiyor) + VARSAYIM log-SD {parti_log_sd}; Q1 verisi yok")
+    else:
+        y = np.log(q1["basma_modulu_kPa"].to_numpy(float))
+        tum = np.r_[on_log, y]
+        log_ort = float(tum.mean())
+        ss = float(np.sum((y - y.mean()) ** 2)) if len(y) > 1 else 0.0
+        s2 = (Q1_PARTI_LOG_SD_ONCUL_SD * parti_log_sd**2 + ss) / (Q1_PARTI_LOG_SD_ONCUL_SD + len(y) - 1)
+        log_sd = float(np.sqrt(s2 * (1 + 1 / len(tum))))
+        kaynak = f"{Q1_REFERANS_SATIRI} + {len(y)} kendi Q1 ölçümü (geometrik ort. {np.exp(y.mean()):.1f} kPa)"
+    return float(norm.sf((np.log(esik_kPa) - log_ort) / log_sd)), log_ort, log_sd, kaynak
+
+
+def q1_ikincil_kanit(q: pd.DataFrame, hidrojel: pd.DataFrame, e: KriterEsikleri) -> pd.DataFrame:
+    """H-3, H-4, H-5 için Q1 kanıtı: referans satırı (H04) ve kendi Q1 ölçümleri; geçen / ölçülen.
+    Q1'de KerMA polimerin yalnız %20'sidir; bu kriterler sentez koşulundan bağımsız raporlanır (K18-K20)."""
+    q1 = q[q["test"] == KRITER_TESTI]
+    ref = hidrojel[hidrojel["id"] == Q1_REFERANS_SATIRI]
+    ref = ref.iloc[0] if len(ref) else None
+    tanim = {  # kod: (kriter, Q sütunu, H04 karar sütunu, H04 değer sütunu)
+        "H-3": ("şişme", "sisme_yuzde", "k_sisme", "sisme_yuzde"),
+        "H-4": ("bozunma", "kalan_kutle_7gun_yuzde", "k_bozunma7", "bozunma"),
+        "H-5": ("canlılık", "canlilik_yuzde", "k_canlilik70", "canlilik_yuzde"),
+    }
+    satirlar = []
+    for kod, (ad, q_sutun, ref_karar, ref_deger) in tanim.items():
+        olculen, gecen, ayrinti = 0, 0, []
+        if ref is not None and pd.notna(ref.get(ref_karar)):
+            ok = str(ref[ref_karar]).startswith("geçer")
+            olculen, gecen = 1, int(ok)
+            deger = str(ref[ref_deger]).split(" (")[0]
+            ayrinti.append(f"{Q1_REFERANS_SATIRI}: {deger} → {'geçer' if ok else 'kalır'}")
+        v = q1[q_sutun].dropna().to_numpy(float)
+        if len(v):
+            ok = kriter_gecer(kod, v, e)
+            olculen += len(v)
+            gecen += int(ok.sum())
+            ayrinti.append(f"kendi Q1: {int(ok.sum())}/{len(v)} geçer (" + ", ".join(f"{x:g}" for x in v) + ")")
+        satirlar.append({"kod": kod, "kriter": ad, "olculen": olculen, "gecen": gecen,
+                         "ayrinti": "; ".join(ayrinti) if ayrinti else "ölçüm yok"})
+    return pd.DataFrame(satirlar)
+
+
+def q2_gsr_kur(q2: pd.DataFrame, sutun: str, donusum: str) -> tuple[GaussianProcessRegressor | None, dict | None, int]:
+    """Q2: derece → özellik GSR'si ve LOO özeti (dönüştürülmüş birimde). Yetersiz veri: (None, None, n)."""
+    v = pd.to_numeric(q2[sutun], errors="coerce") if len(q2) else pd.Series(dtype=float)
+    d = q2[v.notna() & ((v > 0) if donusum == "log" else True)] if len(q2) else q2
+    if len(d) < ASAMA_B_GSR_MIN_SATIR:
+        return None, None, len(d)
+    X = d[["derece"]].to_numpy(float)
+    y = d[sutun].to_numpy(float)
+    y = np.log(y) if donusum == "log" else y
+
+    def uydur(X_, y_):
+        cek = ConstantKernel(1.0, (0.01, 100.0)) * Matern(20.0, (3.0, 300.0), nu=2.5) + WhiteKernel(0.05, (1e-3, 1.0))
+        return GaussianProcessRegressor(cek, normalize_y=True, n_restarts_optimizer=5, random_state=TOHUM).fit(X_, y_)
+
+    gsr = uydur(X, y)
+    mu, sd = [], []
+    for i in range(len(y)):
+        m, s = uydur(np.delete(X, i, 0), np.delete(y, i)).predict(X[[i]], return_std=True)
+        mu.append(m[0])
+        sd.append(s[0])
+    return gsr, loo_ozet(y, mu, sd), len(d)
 
 
 @dataclass
 class AsamaB:
-    esik_kPa: float
+    esikler: KriterEsikleri
     p_basma: float                     # P(E_Q1 ≥ eşik), koşuldan bağımsız (Q1'de KerMA payı %20)
     log_ort: float
     log_sd: float
     q1_kaynak: str
-    q2_gsr: GaussianProcessRegressor | None = None
-    q2_not: str = ""
-    q2_loo: dict | None = None
-    q2_n: int = 0
+    ikincil: pd.DataFrame              # H-3, H-4, H-5 için Q1 kanıtı
+    q2_gsr: dict = field(default_factory=dict)   # sütun → GSR (derece → dönüştürülmüş özellik)
+    q2_loo: dict = field(default_factory=dict)   # sütun → LOO özeti (dönüştürülmüş birimde)
+    q2_n: dict = field(default_factory=dict)     # sütun → dereceye bağlanmış Q2 satırı
 
     @property
     def basma_uygun(self) -> bool:
         return self.p_basma >= P_HEDEF_BASMA
 
     def ekle(self, t: pd.DataFrame) -> pd.DataFrame:
-        """Tahmin tablosuna H-2 olasılığı, toplam olasılık, güven ve (varsa) Q2 tahmini ekler."""
+        """Tahmin tablosuna H-2 olasılığı, güven (H-1 × H-2) ve (varsa) Q2 tahminlerini ekler."""
         t = t.copy()
         t["P_basma_15"] = self.p_basma
         t["P_toplam"] = t["P_derece_esik"] * t["P_basma_15"]
-        t["guven_yuzde"] = 100 * t["P_toplam"]  # her iki kriterin birlikte sağlanma olasılığı (%)
-        if self.q2_gsr is not None:
-            rng = np.random.default_rng(TOHUM)
-            med, p15 = [], []
+        t["guven_yuzde"] = 100 * t["P_toplam"]  # H-1 ve H-2'nin birlikte sağlanma olasılığı (%)
+        rng = np.random.default_rng(TOHUM)
+        for sutun, gsr in self.q2_gsr.items():
+            donusum, kod, _ = Q2_OZELLIKLER[sutun]
+            med, p = [], []
             for mu, sd in zip(t["mu"], t["sd_parti"]):
-                d = rng.normal(mu, sd, 300)[:, None]
-                m, s = self.q2_gsr.predict(d, return_std=True)
-                logE = rng.normal(m, s)
-                med.append(float(np.exp(np.median(logE))))
-                p15.append(float(np.mean(logE >= np.log(self.esik_kPa))))
-            t["E_Q2_medyan_kPa"], t["P_Q2_15"] = med, p15
+                d = rng.normal(mu, sd, 300)[:, None]       # partinin derecesi belirsiz: örneklenir
+                m, s = gsr.predict(d, return_std=True)
+                v = rng.normal(m, s)
+                v = np.exp(v) if donusum == "log" else v
+                med.append(float(np.median(v)))
+                p.append(float(np.mean(kriter_gecer(kod, v, self.esikler))))
+            t[f"Q2_{sutun}_medyan"] = med
+            t[f"P_Q2_{kod}"] = p
         return t
 
 
-def asama_b_kur(q: pd.DataFrame, l_ham: pd.DataFrame, yontem: str, esik_kPa: float) -> AsamaB:
-    # ── Q1: kriter olasılığı. Öncül = H04 tek ölçümü (log-normal); kendi Q1 ölçümleriyle güncellenir.
-    q1 = q[(q["test"] == KRITER_TESTI) & (q["basma_modulu_kPa"] > 0)]
-    on_log = np.log(Q1_ONCUL_KPA)
-    if len(q1) == 0:
-        log_ort = on_log
-        log_sd = float(np.sqrt((Q1_ONCUL_SD_KPA / Q1_ONCUL_KPA) ** 2 + Q1_PARTI_LOG_SD**2))
-        kaynak = (f"H04 tek ölçümü ({Q1_ONCUL_KPA:g} ± {Q1_ONCUL_SD_KPA:g} kPa; KerMA derecesi bilinmiyor) "
-                  f"+ VARSAYIM log-SD {Q1_PARTI_LOG_SD}; Q1 verisi yok")
-    else:
-        y = np.log(q1["basma_modulu_kPa"].to_numpy(float))
-        tum = np.r_[on_log, y]
-        log_ort = float(tum.mean())
-        ss = float(np.sum((y - y.mean()) ** 2)) if len(y) > 1 else 0.0
-        s2 = (Q1_PARTI_LOG_SD_ONCUL_SD * Q1_PARTI_LOG_SD**2 + ss) / (Q1_PARTI_LOG_SD_ONCUL_SD + len(y) - 1)
-        log_sd = float(np.sqrt(s2 * (1 + 1 / len(tum))))
-        kaynak = f"H04 + {len(y)} kendi Q1 ölçümü (geometrik ort. {np.exp(y.mean()):.1f} kPa)"
-    p = float(norm.sf((np.log(esik_kPa) - log_ort) / log_sd))
-    ab = AsamaB(esik_kPa, p, log_ort, log_sd, kaynak)
+def asama_b_kur(q: pd.DataFrame, l_ham: pd.DataFrame, yontem: str, esikler: KriterEsikleri,
+                hidrojel: pd.DataFrame) -> AsamaB:
+    p, log_ort, log_sd, kaynak = q1_basma_olasiligi(q, esikler.basma_kPa, Q1_PARTI_LOG_SD)
+    ab = AsamaB(esikler, p, log_ort, log_sd, kaynak, q1_ikincil_kanit(q, hidrojel, esikler))
 
-    # ── Q2: derece → log(E) GSR'si (Q2 satırları L partilerine kerma_partisi ile bağlanır)
+    # Q2 satırları L partilerine kerma_partisi ile bağlanır; girdi seçilen yöntemin derecesidir
     s_derece = "derece_tnbs" if yontem == "TNBS" else "derece_nmr"
-    q2 = q[(q["test"] == EGITIM_TESTI) & (q["basma_modulu_kPa"] > 0)]
+    q2 = q[q["test"] == EGITIM_TESTI]
     if len(q2) and len(l_ham) and s_derece in l_ham:
         bag = l_ham[["id", s_derece]].rename(columns={"id": "kerma_partisi", s_derece: "derece"})
         q2 = q2.merge(bag, on="kerma_partisi", how="left")
-        q2 = q2[pd.to_numeric(q2["derece"], errors="coerce").notna()]
+        q2["derece"] = pd.to_numeric(q2["derece"], errors="coerce")
+        q2 = q2[q2["derece"].notna()]
     else:
-        q2 = q2.iloc[0:0]
-    ab.q2_n = len(q2)
-    if len(q2) < ASAMA_B_GSR_MIN_SATIR:
-        ab.q2_not = (f"Q2 GSR'si kurulmadı: dereceye bağlanmış Q2 satırı {len(q2)} < {ASAMA_B_GSR_MIN_SATIR} "
-                     "(Bölüm 13: o zamana kadar kural tabanlı, K18-K20)")
-        return ab
-    X = q2[["derece"]].to_numpy(float)
-    y = np.log(q2["basma_modulu_kPa"].to_numpy(float))
-
-    def uydur(X_, y_):
-        cek = ConstantKernel(1.0, (0.01, 100.0)) * Matern(20.0, (3.0, 300.0), nu=2.5) + WhiteKernel(0.05, (1e-3, 1.0))
-        return GaussianProcessRegressor(cek, normalize_y=True, n_restarts_optimizer=5, random_state=TOHUM).fit(X_, y_)
-
-    ab.q2_gsr = uydur(X, y)
-    mu, sd = [], []
-    for i in range(len(y)):
-        g = uydur(np.delete(X, i, 0), np.delete(y, i))
-        m, s = g.predict(X[[i]], return_std=True)
-        mu.append(m[0])
-        sd.append(s[0])
-    ab.q2_loo = loo_ozet(y, mu, sd)  # log(kPa) biriminde
-    ab.q2_not = f"Q2 GSR'si {len(q2)} satırla eğitildi (girdi: {yontem} derecesi, çıktı: log basma modülü)"
+        q2 = q2.iloc[0:0].assign(derece=pd.Series(dtype=float))
+    for sutun, (donusum, _, _) in Q2_OZELLIKLER.items():
+        gsr, loo, n = q2_gsr_kur(q2, sutun, donusum)
+        ab.q2_n[sutun] = n
+        if gsr is not None:
+            ab.q2_gsr[sutun], ab.q2_loo[sutun] = gsr, loo
     return ab
+
+
+@dataclass
+class StresTesti:
+    """Temkinli güven: taban model ve her stres senaryosunda güven (H-1 × H-2); en düşüğü temkinli güvendir."""
+    senaryolar: dict[str, tuple[KerMAGSR, float]]   # ad → (senaryo modeli, senaryodaki P(E_Q1 ≥ 15))
+
+    def ekle(self, t: pd.DataFrame, esik: float) -> pd.DataFrame:
+        t = t.copy()
+        X, Z = tasarim_matrisi(t, KERMA_OZELLIKLER), oncul_girdileri(t)
+        g = {"taban": t["P_toplam"].to_numpy(float)}
+        for ad, (m, p_b) in self.senaryolar.items():
+            mu, sf = m.predict(X, Z)
+            g[ad] = norm.sf((esik - mu) / np.sqrt(sf**2 + m.sigma_parti**2)) * p_b
+        g = pd.DataFrame(g, index=t.index)
+        for ad in g:
+            t[f"P_stres|{ad}"] = g[ad]
+        t["P_temkinli"] = g.min(axis=1)
+        t["temkinli_guven_yuzde"] = 100 * t["P_temkinli"]
+        t["en_zayif_senaryo"] = g.idxmin(axis=1)
+        return t
+
+
+def stres_testi_kur(egitim, destek, bicim, s3_param, lit, q, esik_kPa) -> StresTesti:
+    senaryolar = {}
+    for ad, (degisim, _) in STRES_TESTLERI.items():
+        kur = kerma_modeli_kur(egitim, destek, bicim, s3_param, lit, degisim)
+        p_b = q1_basma_olasiligi(q, esik_kPa, degisim.get("q1_log_sd", Q1_PARTI_LOG_SD))[0]
+        senaryolar[ad] = (kur.model, p_b)
+    return StresTesti(senaryolar)
 
 
 # ═════════════════════════════════════════════════════════════════════════════
 # 9. RAPOR
 # ═════════════════════════════════════════════════════════════════════════════
 
-YUZDE_SUTUNLARI = {"P_derece_esik", "P_basma_15", "P_toplam", "P_Q2_15"}
-
-
 def md_tablo(df: pd.DataFrame, sutunlar: list[str], basliklar: list[str] | None = None, ondalik=2) -> str:
-    """Markdown tablo. Olasılık sütunları (YUZDE_SUTUNLARI) yüzde olarak yazılır."""
+    """Markdown tablo. Olasılık sütunları (adı "P_" ile başlayan) yüzde olarak yazılır."""
     basliklar = basliklar or sutunlar
     satirlar = ["| " + " | ".join(basliklar) + " |", "|" + "---|" * len(sutunlar)]
     for _, r in df.iterrows():
         h = []
         for s in sutunlar:
             v = r[s]
-            if s in YUZDE_SUTUNLARI and isinstance(v, (float, np.floating)) and not pd.isna(v):
+            if isinstance(v, (bool, np.bool_)):
+                h.append("evet" if v else "hayır")
+            elif s.startswith("P_") and isinstance(v, (float, np.floating)) and not pd.isna(v):
                 h.append(f"%{100 * v:.1f}")
             elif isinstance(v, (float, np.floating)):
                 h.append("NA" if pd.isna(v) else f"{v:.{ondalik}f}")
@@ -1067,19 +1284,19 @@ def calistir(args) -> None:
     if bilinmeyen:
         sys.exit(f"--aktif içinde bilinmeyen değişken: {bilinmeyen}; seçenekler: {list(ARAMA_IZGARASI)}")
 
-    # 1. Veri
+    # 1. Veri ve kriterler
     sentez = csv_oku(veri / DOSYA_SENTEZ)
     hidrojel = csv_oku(veri / DOSYA_HIDROJEL)
     hedefler = csv_oku(veri / DOSYA_HEDEFLER)
     lit_df = csv_oku(veri / DOSYA_LITERATUR)
     lit = literatur_oncullerini_kur(lit_df, sentez)
     kendi, notlar = kendi_veriyi_oku(Path(args.kendi_veri), yontem)
-    esik = float(hedefler.loc[hedefler["kod"] == "H-1", "esik"].iloc[0])
-    esik_basma = float(hedefler.loc[hedefler["kod"] == "H-2", "esik"].iloc[0])
+    esikler = kriter_esikleri(hedefler)
+    esik, esik_basma = esikler.derece, esikler.basma_kPa
     q, q_not = q_verisini_oku(Path(args.q_veri))
     notlar += q_not
     l_ham = csv_oku(Path(args.kendi_veri)) if Path(args.kendi_veri).exists() else pd.DataFrame()
-    asama_b = asama_b_kur(q, l_ham, yontem, esik_basma)
+    asama_b = asama_b_kur(q, l_ham, yontem, esikler, hidrojel)
 
     # 2. Kategoriler
     kat = verileri_kategorile(sentez, kendi, hidrojel, hedefler, yontem, notlar)
@@ -1087,8 +1304,6 @@ def calistir(args) -> None:
 
     # 4-5. Biçim öncülü ve S3 görev GSR'si
     bicim = ortak_bicim_uydur(kat.gorevler)
-    n0 = bicim["n"]
-    n0_sd = float(np.sqrt(bicim["n_se"] ** 2 + (N_AKTARIM_SD_ORANI * n0) ** 2))
     s3_ad = "S3 jelatin/DPBS/NMR"
     s3 = kat.gorevler[s3_ad]
     s3_oz = gorev_ozellikleri(s3)
@@ -1104,18 +1319,12 @@ def calistir(args) -> None:
     for h, gerekce in haric.items():
         notlar.append(f"{h} öncülden çıkarıldı: {gerekce}.")
     destek = destek[~destek["id"].isin(list(haric))].reset_index(drop=True)
-    oncul = kerma_oncul_uydur(destek, n0, n0_sd, lit)
 
-    # KerMA hiperparametreleri
-    sigma, sigma_not = parti_sigmasi(kat.egitim)
-    ls0, ls_kaynak = kerma_uzunluklari(s3_param)
-    genlik0 = float(np.clip(s3_param["genlik"], *ARTIK_GENLIK_SINIRI))
-    ls, genlik, hp_not = kerma_hiperparametre_ogren(kat.egitim, oncul, ls0, genlik0, sigma)
-
-    model = KerMAGSR(oncul, ls, genlik, sigma)
-    if len(kat.egitim):
-        model.fit(tasarim_matrisi(kat.egitim, KERMA_OZELLIKLER), oncul_girdileri(kat.egitim),
-                  kat.egitim["derece_yuzde"], kat.egitim.apply(satir_agirligi, axis=1))
+    # KerMA modeli (taban) ve stres senaryoları
+    taban = kerma_modeli_kur(kat.egitim, destek, bicim, s3_param, lit)
+    model, oncul = taban.model, taban.oncul
+    n0, n0_sd, sigma, genlik, ls = taban.n0, taban.n0_sd, taban.sigma, taban.genlik, taban.ls
+    stres = stres_testi_kur(kat.egitim, destek, bicim, s3_param, lit, q, esik_basma)
 
     # 6. Doğrulama
     s3_loo, s3_loo_ozet = loo_gorev(s3, s3_oz)
@@ -1126,7 +1335,7 @@ def calistir(args) -> None:
 
     # 7. D1-D6
     d = kosul_tablosu([{"reaktif_ml_g": ml, "ph_kontrol_kod": kod} for _, ml, kod, _, _ in D_PLANI])
-    d_t = asama_b.ekle(tahmin_et(model, d, esik))
+    d_t = stres.ekle(asama_b.ekle(tahmin_et(model, d, esik)), esik)
     d_t.insert(0, "kosul", [k[0] for k in D_PLANI])
     d_t["ph_kontrolu"] = [k[3] for k in D_PLANI]
     d_t["olcum"] = [k[4] for k in D_PLANI]
@@ -1134,7 +1343,7 @@ def calistir(args) -> None:
 
     # 8. Öneriler
     adaylar = aday_izgarasi(aktif)
-    guven = guvenilir_oneriler(model, adaylar, esik, args.p_hedef, GUVENILIR_SAYISI, asama_b)
+    guven = guvenilir_oneriler(model, adaylar, esik, args.p_hedef, GUVENILIR_SAYISI, asama_b, stres)
     sonraki, maa_ref, maa_ref_kaynak = sonraki_deneyler(model, adaylar, kat.egitim, esik, args.p_hedef,
                                                         SONRAKI_DENEY_SAYISI, asama_b)
     b_not = (f"P(E_Q1 ≥ {esik_basma:g} kPa) = {asama_b.p_basma:.4f} "
@@ -1146,16 +1355,52 @@ def calistir(args) -> None:
     bilgisiz = [o for o in KERMA_OZELLIKLER
                 if not len(kat.egitim) or kat.egitim[o].nunique() < 2]
 
+    ikincil = asama_b.ikincil.set_index("kod")
+    alt_b, ust_b = DERECE_TERCIH_BANDI
+    kriter_tablosu = pd.DataFrame([
+        {"kod": "H-1", "kriter": "metakrilasyon derecesi", "esik": f"≥ %{esik:g}", "oncelik": "zorunlu",
+         "rol": (f"kısıt: P(≥{esik:g}) ≥ {args.p_hedef} (parti başına, K15) ve ortalama ≥ %{DERECE_ORTALAMA_MIN:g} "
+                 "(K15, K20); güvenin parçası"),
+         "kanit": "Aşama A (sentez → derece)", "durum": "koşula bağlı (bölüm 5-6)"},
+        {"kod": "H-2", "kriter": "basma modülü", "esik": f"≥ {esik_basma:g} kPa ({KRITER_TESTI})", "oncelik": "zorunlu",
+         "rol": f"kısıt: P(E_{KRITER_TESTI} ≥ {esik_basma:g}) ≥ {P_HEDEF_BASMA}; güvenin parçası",
+         "kanit": asama_b.q1_kaynak,
+         "durum": f"%{100 * asama_b.p_basma:.2f} ({'sağlanıyor' if asama_b.basma_uygun else 'SAĞLANMIYOR'})"},
+        {"kod": "H-3", "kriter": "şişme", "esik": f"%{esikler.sisme[0]:g}-{esikler.sisme[1]:g} ({KRITER_TESTI})",
+         "oncelik": "ikincil",
+         "rol": (f"K20: ortalama derece %{alt_b:g}-{ust_b:g} bandı sıralamada önce gelir (aşırı derece şişmeyi "
+                 f"%{esikler.sisme[0]:g}'ün altına iter); Q2 GSR'si ≥ {ASAMA_B_GSR_MIN_SATIR} satırla"),
+         "kanit": ikincil.loc["H-3", "ayrinti"],
+         "durum": f"{ikincil.loc['H-3', 'gecen']}/{ikincil.loc['H-3', 'olculen']} ölçüm geçti"},
+        {"kod": "H-4", "kriter": "bozunma",
+         "esik": f"{esikler.bozunma_gun:g}. gün kalan kütle ≥ %{H4_KALAN_KUTLE_MIN:g} ({KRITER_TESTI})",
+         "oncelik": "ikincil",
+         "rol": (f"K20: ortalama derece ≥ %{DERECE_ORTALAMA_MIN:g}, tercihen %{alt_b:g}-{ust_b:g} (yüksek derece "
+                 f"bozunmayı yavaşlatır); Q2 GSR'si ≥ {ASAMA_B_GSR_MIN_SATIR} satırla"),
+         "kanit": ikincil.loc["H-4", "ayrinti"],
+         "durum": f"{ikincil.loc['H-4', 'gecen']}/{ikincil.loc['H-4', 'olculen']} ölçüm geçti"},
+        {"kod": "H-5", "kriter": "hücre canlılığı", "esik": f"≥ %{esikler.canlilik:g} ({KRITER_TESTI})",
+         "oncelik": "ikincil",
+         "rol": f"K10: diyaliz ≥ {DIYALIZ_MIN_GUN} gün (12-14 kDa) sabit protokol; sentez koşuluna bağlı değil",
+         "kanit": ikincil.loc["H-5", "ayrinti"],
+         "durum": f"{ikincil.loc['H-5', 'gecen']}/{ikincil.loc['H-5', 'olculen']} ölçüm geçti"},
+    ])
+
     parametreler = {
         "yontem": yontem, "esik_derece": esik, "esik_basma_kPa": esik_basma, "p_hedef": args.p_hedef,
         "aktif_degiskenler": list(aktif),
+        "kriterler": kriter_tablosu.to_dict("records"),
+        "derece_ortalama_min": DERECE_ORTALAMA_MIN, "derece_tercih_bandi": list(DERECE_TERCIH_BANDI),
+        "H4_kalan_kutle_min": H4_KALAN_KUTLE_MIN, "diyaliz_min_gun": DIYALIZ_MIN_GUN,
         "bicim_oncul": bicim, "n_aktarim_sd": n0_sd,
         "kerma_oncul": {"Dmax": oncul.theta[0], "K_ml_g": float(np.exp(oncul.theta[1])), "n": oncul.theta[2],
                         "tau_sa": float(np.exp(oncul.theta[3])), "c_asit": oncul.theta[4],
                         "kov": oncul.kov.tolist(), "kaynak": oncul.kaynak},
         "s3_gsr": s3_param, "s3_ozellikler": s3_oz,
-        "kerma_gsr": {"uzunluk": dict(zip(KERMA_OZELLIKLER, ls.tolist())), "uzunluk_kaynak": ls_kaynak,
-                      "genlik": genlik, "hiperparametre": hp_not, "sigma_parti": sigma, "sigma_not": sigma_not},
+        "kerma_gsr": {"uzunluk": dict(zip(KERMA_OZELLIKLER, ls.tolist())), "uzunluk_kaynak": taban.ls_kaynak,
+                      "genlik": genlik, "hiperparametre": taban.hp_not, "sigma_parti": sigma,
+                      "sigma_not": taban.sigma_not},
+        "stres_testleri": {ad: {"degisim": d_, "aciklama": a_} for ad, (d_, a_) in STRES_TESTLERI.items()},
         "loo": {"S3": s3_loo_ozet, "kerma_oncul": on_loo_ozet, "kerma_gsr": k_loo_ozet},
         "literatur": {"c": lit["c"], "c_sd": lit["c_sd"], "c_kalibrasyon": lit["c_tablo"].to_dict("records"),
                       "c_saglama": lit["saglama"], "tau_pbs": lit.get("tau_pbs"),
@@ -1163,15 +1408,23 @@ def calistir(args) -> None:
         "MAA_referans": maa_ref, "MAA_referans_kaynak": maa_ref_kaynak,
         "asama_b": {"kriter_testi": KRITER_TESTI, "egitim_testi": EGITIM_TESTI, "p_basma_Q1": asama_b.p_basma,
                     "Q1_log_ort": asama_b.log_ort, "Q1_log_sd": asama_b.log_sd, "Q1_kaynak": asama_b.q1_kaynak,
-                    "Q2_satir": asama_b.q2_n, "Q2_not": asama_b.q2_not, "Q2_loo_log": asama_b.q2_loo},
+                    "Q1_ikincil": asama_b.ikincil.to_dict("records"),
+                    "Q2_satir": asama_b.q2_n, "Q2_loo": asama_b.q2_loo},
     }
     (sonuc / "model_parametreleri.json").write_text(json.dumps(parametreler, ensure_ascii=False, indent=2,
                                                                default=float))
 
     # ── Rapor ──
+    q2_sut, q2_bas = [], []
+    for sutun, (_, kod, ad) in Q2_OZELLIKLER.items():
+        if sutun in asama_b.q2_gsr:
+            q2_sut += [f"Q2_{sutun}_medyan", f"P_Q2_{kod}"]
+            q2_bas += [f"{ad} (Q2)", f"P({kod}, Q2)"]
     r = []
-    r.append(f"# KerMA modeli (Aşama A + B): çalıştırma raporu\n")
-    r.append(f"Hedef: **{yontem} derecesi**; kriter H-1 ≥ %{esik:g}; uygunluk eşiği P ≥ {args.p_hedef}.\n")
+    r.append("# KerMA modeli (Aşama A + B): çalıştırma raporu\n")
+    r.append(f"Hedef: **{yontem} derecesi**. Zorunlu kriterler: H-1 (derece ≥ %{esik:g}, P ≥ {args.p_hedef}) ve "
+             f"H-2 (basma modülü ≥ {esik_basma:g} kPa, P ≥ {P_HEDEF_BASMA}); ikincil kriterler H-3, H-4, H-5 "
+             "(bölüm 4b).\n")
     r.append("## 1. Veri kategorileri\n")
     sayim = kat.kayit.groupby("kategori").size().reset_index(name="satır")
     r.append(md_tablo(sayim, ["kategori", "satır"]))
@@ -1225,9 +1478,9 @@ def calistir(args) -> None:
     r.append(f"- S3 görev GSR'si (girdiler: {', '.join(s3_oz)}): genlik {s3_param['genlik']:.2f}, "
              f"gürültü SD {s3_param['gurultu_sd']:.2f}, uzunluklar "
              + ", ".join(f"{k} {v:.3g}" for k, v in s3_param["uzunluk"].items()))
-    r.append(f"- KerMA artık genliği: {genlik:.2f} puan; σ_parti = {sigma:.2f} ({sigma_not}); {hp_not}")
+    r.append(f"- KerMA artık genliği: {genlik:.2f} puan; σ_parti = {sigma:.2f} ({taban.sigma_not}); {taban.hp_not}")
     r.append("- KerMA uzunluk ölçekleri: " + "; ".join(
-        f"{o} = {v:.3g} ({ls_kaynak[o]})" for o, v in zip(KERMA_OZELLIKLER, ls)))
+        f"{o} = {v:.3g} ({taban.ls_kaynak[o]})" for o, v in zip(KERMA_OZELLIKLER, ls)))
     r.append("\n## 4. Birini dışarıda bırak doğrulaması\n")
     loo_satir = [{"model": s3_ad, **s3_loo_ozet}]
     if on_loo_ozet:
@@ -1248,24 +1501,44 @@ def calistir(args) -> None:
                  "Öncülün doğruluğu ancak kendi deney sonuçlarınızla sınanabilir.")
     if not k_loo_ozet:
         r.append(f"\nKerMA GSR'si için LOO yapılamadı: eğitim satırı {len(kat.egitim)} (< 3).")
-    r.append(f"\n## 4b. Aşama B: basma modülü (kriter {KRITER_TESTI}, eğitim {EGITIM_TESTI})\n")
-    r.append(f"- H-2 kriteri {KRITER_TESTI} testinde (GelMA/KerMA 32/8, H04 koşulları): "
-             f"tahmini modül {np.exp(asama_b.log_ort):.0f} kPa (log-SD {asama_b.log_sd:.2f}); {b_not}.")
-    r.append(f"  Dayanak: {asama_b.q1_kaynak}. Q1'de KerMA polimerin yalnız %20'si olduğundan bu olasılık "
-             "koşuldan bağımsız alınmıştır.")
-    r.append(f"- {asama_b.q2_not}.")
-    if asama_b.q2_loo:
-        l2 = asama_b.q2_loo
-        r.append(f"  Q2 LOO (log kPa): RMSE {l2['RMSE']:.3f}, ortalama mutlak z {l2['ort_|z|']:.2f}, "
-                 f"%95 kapsama {l2['kapsama_%95']:.2f}. Tablolardaki E_Q2 ve P(E_Q2≥15) bilgi amaçlıdır.")
-    q2_sut = ["E_Q2_medyan_kPa", "P_Q2_15"] if asama_b.q2_gsr is not None else []
-    q2_bas = ["E_Q2 kPa", "P(E_Q2≥15)"] if q2_sut else []
+
+    r.append(f"\n## 4b. Beş kriter (H-1…H-5) ve Aşama B (kriterler {KRITER_TESTI}'de, öğrenme {EGITIM_TESTI}'de)\n")
+    r.append(f"Bölüm 1: ilk aşamada H-1 ve H-2 zorunludur; güven = P(H-1) × P(H-2). H-3, H-4 ve H-5 ikincildir ve "
+             f"ilk {ASAMA_B_GSR_MIN_SATIR}-10 Q testine kadar kural tabanlı izlenir (Bölüm 13, K18-K20). "
+             f"{KRITER_TESTI} = GelMA/KerMA 32/8 (H04 koşulları); {EGITIM_TESTI} = yalnız KerMA %20.\n")
+    r.append(md_tablo(kriter_tablosu, ["kod", "kriter", "esik", "oncelik", "rol", "kanit", "durum"],
+                      ["kod", "kriter", "eşik", "öncelik", "modeldeki rolü", f"{KRITER_TESTI} kanıtı", "durum"]))
+    r.append(f"\n- H-2: tahmini {KRITER_TESTI} modülü {np.exp(asama_b.log_ort):.0f} kPa (log-SD {asama_b.log_sd:.2f}); "
+             f"{b_not}. {KRITER_TESTI}'de KerMA polimerin yalnız %20'si olduğundan bu olasılık koşuldan bağımsız "
+             "alınmıştır.")
+    if ikincil.loc["H-4", "gecen"] == 0:
+        r.append(f"- H-4 {KRITER_TESTI}'de şimdiye kadar hiç sağlanmadı. Sentez buna yalnız dereceyi %{alt_b:g}-{ust_b:g} "
+                 "bandına taşıyarak katkı yapabilir; ışık dozu (K19), polimer derişimi ve kaplama gibi formülasyon "
+                 "değişkenleri bu modelin dışındadır.")
+    for sutun, (donusum, kod, ad) in Q2_OZELLIKLER.items():
+        n_q2 = asama_b.q2_n.get(sutun, 0)
+        if sutun in asama_b.q2_gsr:
+            l2 = asama_b.q2_loo[sutun]
+            birim = "log birim" if donusum == "log" else "puan"
+            r.append(f"- {EGITIM_TESTI} {ad} ({kod}) GSR'si {n_q2} satırla eğitildi (girdi: {yontem} derecesi). "
+                     f"LOO ({birim}): RMSE {l2['RMSE']:.3f}, ortalama mutlak z {l2['ort_|z|']:.2f}, %95 kapsama "
+                     f"{l2['kapsama_%95']:.2f}. Tablolardaki {EGITIM_TESTI} sütunları bilgi amaçlıdır.")
+        else:
+            r.append(f"- {EGITIM_TESTI} {ad} ({kod}) GSR'si kurulmadı: dereceye bağlanmış {EGITIM_TESTI} satırı "
+                     f"{n_q2} < {ASAMA_B_GSR_MIN_SATIR}.")
+
+    tahmin_kisa = ["mu", "sd_ortalama", "sd_parti", "alt_%95", "ust_%95", "P_derece_esik", "P_basma_15",
+                   "P_toplam", "P_temkinli", "P_bant"]
+    tahmin_kisa_bas = ["μ %", "σ ortalama", "σ parti", "%95 alt", "%95 üst", "P(≥55)", f"P(E_{KRITER_TESTI}≥15)",
+                       "güven", "temkinli güven", f"P(%{alt_b:g}-{ust_b:g})"]
     r.append("\n## 5. D1-D6 tahminleri\n")
-    r.append(md_tablo(d_t, ["kosul", "reaktif_ml_g", "ph_kontrol_kod"] + TAHMIN_SUTUNLARI + ["alt_sinir_1.645"] + q2_sut,
-                      ["koşul", "MAA mL/g", "pH kod"] + TAHMIN_BASLIK + ["μ−1,645σ"] + q2_bas))
+    r.append(md_tablo(d_t, ["kosul", "reaktif_ml_g", "ph_kontrol_kod"] + tahmin_kisa + ["en_zayif_senaryo"] + q2_sut,
+                      ["koşul", "MAA mL/g", "pH kod"] + tahmin_kisa_bas + ["en zayıf senaryo"] + q2_bas))
     r.append("\nσ ortalama: koşulun gerçek ortalamasının belirsizliği. σ parti: tek bir yeni partinin "
              "belirsizliği (H-1 parti başına sağlanmalı, bu yüzden P(≥55) σ parti ile hesaplanır). "
-             "Güven = P(ikisi) = P(≥55) × P(E_Q1≥15): bir partinin iki kriteri birlikte sağlama olasılığı.")
+             f"Güven = P(≥55) × P(E_{KRITER_TESTI}≥15): bir partinin iki zorunlu kriteri birlikte sağlama olasılığı. "
+             "Temkinli güven: bölüm 6b'deki stres testlerinde (taban dahil) en düşük güven. "
+             f"P(%{alt_b:g}-{ust_b:g}): bir partinin derecesinin K20 tercih bandına düşme olasılığı (H-3, H-4).")
     if not len(kat.egitim):
         r.append("\nKerMA eğitim satırı olmadığından tahminler öncüle dayanır: MAA miktarı (doygunluk eğrisi), "
                  "süre (τ kinetiği) ve pH kontrolü × asit yükü (c) literatürden; sıcaklığın ortalama etkisi sıfır "
@@ -1273,13 +1546,30 @@ def calistir(args) -> None:
     elif bilgisiz:
         r.append(f"\nEğitim verisinde hiç değişmeyen girdiler (model bunların etkisini henüz bilmiyor): "
                  f"{', '.join(bilgisiz)}. Bu girdilerde farklı koşulların tahmini aynı çıkar.")
-    r.append(f"\n## 6. En güvenilir {GUVENILIR_SAYISI} koşul (Bölüm 1 optimumu)\n")
-    r.append(f"Arama: {', '.join(aktif)} değişiyor; diğerleri referansta sabit. Sıralama: P(≥{esik:g}) ≥ "
-             f"{args.p_hedef} ve P(E_Q1≥{esik_basma:g}) ≥ {P_HEDEF_BASMA} olanlar içinde en az MAA, en kısa süre.\n")
-    r.append(md_tablo(guven, KOSUL_SUTUNLARI + TAHMIN_SUTUNLARI + ["uygun"] + q2_sut,
-                      KOSUL_BASLIK + TAHMIN_BASLIK + ["uygun"] + q2_bas))
+
+    r.append(f"\n## 6. En güvenilir {GUVENILIR_SAYISI} koşul (Bölüm 1 optimumu, beş kriterle)\n")
+    r.append(f"Arama: {', '.join(aktif)} değişiyor; diğerleri referansta sabit. Uygunluk: P(≥{esik:g}) ≥ "
+             f"{args.p_hedef} (H-1), P(E_{KRITER_TESTI}≥{esik_basma:g}) ≥ {P_HEDEF_BASMA} (H-2) ve ortalama derece ≥ "
+             f"%{DERECE_ORTALAMA_MIN:g} (K15, K20). Sıralama: önce ortalaması %{alt_b:g}-{ust_b:g} bandında olanlar "
+             "(K20; H-3, H-4), sonra en az MAA; aynı MAA'da temkinli güveni en yüksek süre (1 puandan küçük farkta "
+             "kısa süre), sonra referans protokole yakınlık. Sabit protokol: diyaliz 12-14 kDa, ≥ "
+             f"{DIYALIZ_MIN_GUN} gün (K10; H-5).\n")
+    r.append(md_tablo(guven, KOSUL_SUTUNLARI + tahmin_kisa + ["en_zayif_senaryo", "uygun"] + q2_sut,
+                      KOSUL_BASLIK + tahmin_kisa_bas + ["en zayıf senaryo", "uygun"] + q2_bas))
+
+    r.append("\n## 6b. Stres testleri (temkinli güven)\n")
+    r.append("Bilinmeyenler kötü çıkarsa güven ne olur? Her senaryo ayrı bir model kurar; büyüklükler VARSAYIM'dır "
+             "(kerma_model.py, bölüm 0.7c).\n")
+    for ad, (_, aciklama) in STRES_TESTLERI.items():
+        r.append(f"- **{ad}:** {aciklama}")
+    stres_sut = ["P_stres|taban"] + [f"P_stres|{ad}" for ad in STRES_TESTLERI] + ["P_temkinli"]
+    r.append("")
+    r.append(md_tablo(guven, ["reaktif_ml_g", "ph_kontrol_kod", "sure_saat"] + stres_sut,
+                      ["MAA mL/g", "pH kod", "t sa", "taban"] + list(STRES_TESTLERI) + ["temkinli"]))
+
     r.append(f"\n## 7. Sonraki {SONRAKI_DENEY_SAYISI} deney (kısıtlı EI, kriging believer)\n")
-    r.append("Amaç: kısıtı sağlayan en az MAA. Edinim = göreli MAA tasarrufu × P(≥55) × P(E_Q1≥15). "
+    r.append(f"Amaç: kısıtı sağlayan en az MAA. Edinim = göreli MAA tasarrufu × P(≥55) × P(E_{KRITER_TESTI}≥15) "
+             "(Bölüm 13). "
              + (f"Başlangıç referansı MAA* = {maa_ref:.3f} mL/g ({maa_ref_kaynak}). " if maa_ref else
                 "Uygun koşul yok; önce uygunluk olasılığı en yüksek koşullar aranır. ")
              + f"Aşama B: {b_not}.\n")
@@ -1295,9 +1585,12 @@ def calistir(args) -> None:
              "pH değeri, sıcaklık ve keratin derişiminin etkisi GSR artığına bırakılmıştır.")
     r.append("- A01 Akdağ'ın beş formülasyonunun en iyisidir (seçim yanlılığı); A06 doğrulanmamış. "
              "A04 öncülden çıkarıldı (derecesi doğrulanamadı); öncül yalnız iki KerMA noktasına dayanır.")
-    r.append(f"- H-2 olasılığı Q1 verisi gelene kadar tek bir yayımlanmış ölçüme (H04) ve VARSAYIM log-SD "
-             f"{Q1_PARTI_LOG_SD} değerine dayanır.")
-    r.append("- Şişme (H-3), bozunma (H-4) ve canlılık (H-5) henüz modellenmedi; Q satırlarında kaydedilmeleri yeterli.")
+    r.append(f"- H-2 olasılığı {KRITER_TESTI} verisi gelene kadar tek bir yayımlanmış ölçüme ({Q1_REFERANS_SATIRI}) ve "
+             f"VARSAYIM log-SD {Q1_PARTI_LOG_SD} değerine dayanır.")
+    r.append(f"- H-3 ve H-4, Q verisi gelene kadar yalnız derece kuralıyla (K20) temsil edilir; H-5 saflaştırmaya "
+             f"bağlıdır (diyaliz ≥ {DIYALIZ_MIN_GUN} gün). {KRITER_TESTI} kanıtı tek bir yayımlanmış hidrojele "
+             f"({Q1_REFERANS_SATIRI}) dayanır ve o hidrojeldeki KerMA'nın derecesi bilinmiyor.")
+    r.append(f"- H-4 eşiği ({esikler.bozunma_gun:g}. gün kalan kütle ≥ %{H4_KALAN_KUTLE_MIN:g}) ekip kararıdır (2026-12-04).")
     rapor = "\n".join(r) + "\n"
     (sonuc / "rapor.md").write_text(rapor, encoding="utf-8")
     print(rapor)

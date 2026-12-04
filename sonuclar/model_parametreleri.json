@@ -9,6 +9,60 @@
     "sicaklik_c",
     "sure_saat"
   ],
+  "kriterler": [
+    {
+      "kod": "H-1",
+      "kriter": "metakrilasyon derecesi",
+      "esik": "≥ %55",
+      "oncelik": "zorunlu",
+      "rol": "kısıt: P(≥55) ≥ 0.95 (parti başına, K15) ve ortalama ≥ %65 (K15, K20); güvenin parçası",
+      "kanit": "Aşama A (sentez → derece)",
+      "durum": "koşula bağlı (bölüm 5-6)"
+    },
+    {
+      "kod": "H-2",
+      "kriter": "basma modülü",
+      "esik": "≥ 15 kPa (Q1)",
+      "oncelik": "zorunlu",
+      "rol": "kısıt: P(E_Q1 ≥ 15) ≥ 0.9; güvenin parçası",
+      "kanit": "H04 tek ölçümü (90 ± 10 kPa; KerMA derecesi bilinmiyor) + VARSAYIM log-SD 0.5; Q1 verisi yok",
+      "durum": "%99.98 (sağlanıyor)"
+    },
+    {
+      "kod": "H-3",
+      "kriter": "şişme",
+      "esik": "%300-600 (Q1)",
+      "oncelik": "ikincil",
+      "rol": "K20: ortalama derece %70-80 bandı sıralamada önce gelir (aşırı derece şişmeyi %300'ün altına iter); Q2 GSR'si ≥ 8 satırla",
+      "kanit": "H04: 537.7 → geçer",
+      "durum": "1/1 ölçüm geçti"
+    },
+    {
+      "kod": "H-4",
+      "kriter": "bozunma",
+      "esik": "7. gün kalan kütle ≥ %50 (Q1)",
+      "oncelik": "ikincil",
+      "rol": "K20: ortalama derece ≥ %65, tercihen %70-80 (yüksek derece bozunmayı yavaşlatır); Q2 GSR'si ≥ 8 satırla",
+      "kanit": "H04: PBS, 37 °C: 120 saatte %100 kütle kaybı → kalır",
+      "durum": "0/1 ölçüm geçti"
+    },
+    {
+      "kod": "H-5",
+      "kriter": "hücre canlılığı",
+      "esik": "≥ %70 (Q1)",
+      "oncelik": "ikincil",
+      "rol": "K10: diyaliz ≥ 7 gün (12-14 kDa) sabit protokol; sentez koşuluna bağlı değil",
+      "kanit": "H04: 84.2 → geçer",
+      "durum": "1/1 ölçüm geçti"
+    }
+  ],
+  "derece_ortalama_min": 65.0,
+  "derece_tercih_bandi": [
+    70.0,
+    80.0
+  ],
+  "H4_kalan_kutle_min": 50.0,
+  "diyaliz_min_gun": 7,
   "bicim_oncul": {
     "n": 1.0447303074295964,
     "n_se": 0.1909736227770263,
@@ -117,6 +171,40 @@
     "sigma_parti": 5.0,
     "sigma_not": "öncül değer 5.0 (K8); tekrar parti verisi yok"
   },
+  "stres_testleri": {
+    "yavaş tepkime": {
+      "degisim": {
+        "tau_kb_medyan": 1.0
+      },
+      "aciklama": "keratin jelatinden 4 kat yavaş tepkimeye girer (τ 15 dk → 1 sa); keratinde süre ölçülmedi"
+    },
+    "parti farkı σ 7": {
+      "degisim": {
+        "sigma_parti": 7.0
+      },
+      "aciklama": "partiden partiye fark 5 yerine 7 puan (K8: KerMA tekrar SD'si 2,5-8)"
+    },
+    "A06'ya az güven": {
+      "degisim": {
+        "ek_sd": {
+          "A06": 15.0
+        }
+      },
+      "aciklama": "A06'nın ek sapması 8 → 15 puan (doğrulanmamış, PBS, ölçüm yöntemi bilinmiyor)"
+    },
+    "eğri biçimi ×2": {
+      "degisim": {
+        "n_aktarim_orani": 0.6
+      },
+      "aciklama": "jelatin → keratin eğri biçimi aktarım belirsizliği ±%30 → ±%60"
+    },
+    "basma değişkenliği ×2": {
+      "degisim": {
+        "q1_log_sd": 1.0
+      },
+      "aciklama": "Q1 basma modülünün parti log-SD'si 0,5 → 1,0 (H-2)"
+    }
+  },
   "loo": {
     "S3": {
       "n": 24,
@@ -182,8 +270,34 @@
     "Q1_log_ort": 4.499809670330265,
     "Q1_log_sd": 0.5121969142940493,
     "Q1_kaynak": "H04 tek ölçümü (90 ± 10 kPa; KerMA derecesi bilinmiyor) + VARSAYIM log-SD 0.5; Q1 verisi yok",
-    "Q2_satir": 0,
-    "Q2_not": "Q2 GSR'si kurulmadı: dereceye bağlanmış Q2 satırı 0 < 8 (Bölüm 13: o zamana kadar kural tabanlı, K18-K20)",
-    "Q2_loo_log": null
+    "Q1_ikincil": [
+      {
+        "kod": "H-3",
+        "kriter": "şişme",
+        "olculen": 1,
+        "gecen": 1,
+        "ayrinti": "H04: 537.7 → geçer"
+      },
+      {
+        "kod": "H-4",
+        "kriter": "bozunma",
+        "olculen": 1,
+        "gecen": 0,
+        "ayrinti": "H04: PBS, 37 °C: 120 saatte %100 kütle kaybı → kalır"
+      },
+      {
+        "kod": "H-5",
+        "kriter": "canlılık",
+        "olculen": 1,
+        "gecen": 1,
+        "ayrinti": "H04: 84.2 → geçer"
+      }
+    ],
+    "Q2_satir": {
+      "basma_modulu_kPa": 0,
+      "sisme_yuzde": 0,
+      "kalan_kutle_7gun_yuzde": 0
+    },
+    "Q2_loo": {}
   }
 }
