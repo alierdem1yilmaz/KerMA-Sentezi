@@ -47,6 +47,14 @@ yazıldı; yeni deney verisinden sonra metin de gözden geçirilmeli.
 
 ## Kendi deney verisini ekleme (L satırları)
 
+**Laboratuvar kaydı için:** `kendi_veri/KerMA_deney_kayit.xlsx` (Excel veya Google E-Tablolar). Beş koşulun ve iki
+isteğe bağlı ek koşulun bütün parametreleri, her koşul için 3 bağımsız sentez satırı, her gün 1 sahte sentez, TNBS
+derecesinin otomatik hesabı, hidrojel (Q1/Q2) testleri, karar özeti ve modelin istediği L/Q satırları tek dosyada.
+Dolu dosya Claude'a gönderildiğinde satırlar aşağıdaki CSV'lere aktarılır. Dosyayı yeniden üretmek ve formülleri
+sınamak için `belgeler/deney_kayit/` (openpyxl ve formulas paketleri gerekir).
+
+Elle CSV ile çalışmak isterseniz:
+
 1. `kendi_veri/KerMA_L_sablon.csv` dosyasını `kendi_veri/KerMA_L_satirlari.csv` olarak kopyalayın.
 2. Her bağımsız sentez partisi için bir satır ekleyin. TNBS ve NMR dereceleri ayrı sütunlardadır;
    ölçülmeyeni boş bırakın (boş değer asla doldurulmaz).
