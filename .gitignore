@@ -6,3 +6,7 @@ __pycache__/
 # Diğer
 data.txt/
 .DS_Store
+
+# Office kilit ve geçici dosyaları (dosya Excel/Word'de açıkken oluşur)
+~$*
+.~lock.*#
