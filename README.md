@@ -37,6 +37,14 @@ Varsayılan aramada MAA miktarı, pH kontrol biçimi, sıcaklık ve süre deği�
 | `veri_kategorileri.csv` | her veri satırının kategorisi ve gerekçesi |
 | `model_parametreleri.json` | öncül ve GSR hiperparametreleri |
 
+## Sonuçlar belgesi
+
+`Sonuçlar.pdf`: güncel 5 koşul ve bütün parametreleri, koşulların veri ve makalelere göre tartısı, beş kriterin
+durumu, yünden KerMA'ya protokol, deney planı ve Bayesçi optimizasyon döngüsü. Araştırmacılar için yazıldı.
+Yeniden üretmek için `belgeler/sonuclar_pdf/` içinde sırayla: `sonuc_verileri.py` ve `sekiller.py` (proje
+ortamı; matplotlib), sonra `sonuclar_pdf.py` (reportlab kurulu bir Python). Metin bu sürümün sonuçlarına göre
+yazıldı; yeni deney verisinden sonra metin de gözden geçirilmeli.
+
 ## Kendi deney verisini ekleme (L satırları)
 
 1. `kendi_veri/KerMA_L_sablon.csv` dosyasını `kendi_veri/KerMA_L_satirlari.csv` olarak kopyalayın.
