@@ -1,0 +1,55 @@
+senaryo,aciklama,ad,verim_ort,P_hedef50,verim_P10,ess,tanim
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.",Akdağ 2026 tarifi (referans),58.042869567871094,0.8855,49.43865203857422,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.","Akdağ tarifi, 24 sa",60.402244567871094,0.93525,51.51368713378906,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.",Wang 2016 / Bedir 2024 tarifi,32.273468017578125,0.0225,22.342735290527344,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.",Wang tarifi + SDS,54.05131530761719,0.672,43.75249099731445,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.",Trojanowska 2022 sistein,55.419769287109375,0.7635,46.501800537109375,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.","2-ME, 70 °C 12 sa (süre testi)",59.85007095336914,0.91525,50.7294921875,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.",Önerilen: 2-ME,62.483734130859375,0.9665,53.75365447998047,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.",Önerilen: L-sistein,63.135406494140625,0.97425,54.40406799316406,15800.901108695518,False
+Yamauchi dahil,"Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir.","Önerilen: L-sistein, SDS'siz",37.577457427978516,0.0715,27.527326583862305,15800.901108695518,False
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).",Akdağ 2026 tarifi (referans),40.57748031616211,0.23975,24.0074520111084,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).","Akdağ tarifi, 24 sa",43.47919464111328,0.29625,29.34539794921875,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).",Wang 2016 / Bedir 2024 tarifi,18.318681716918945,0.00075,3.6183817386627197,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).",Wang tarifi + SDS,39.831947326660156,0.20525,23.66631317138672,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).",Trojanowska 2022 sistein,40.24292755126953,0.17975,26.424108505249023,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).","2-ME, 70 °C 12 sa (süre testi)",44.22551727294922,0.323,29.93328094482422,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).",Önerilen: 2-ME,46.44352340698242,0.39625,33.231937408447266,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).",Önerilen: L-sistein,47.332366943359375,0.42775,34.20576477050781,16609.748041237082,True
+Akdağ çözünme,"Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara sorularak kapatılır, temkinli enküçüğe katılmaz).","Önerilen: L-sistein, SDS'siz",22.654478073120117,0.00225,8.447269439697266,16609.748041237082,True
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,Akdağ 2026 tarifi (referans),51.106529235839844,0.5625,37.60881805419922,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,"Akdağ tarifi, 24 sa",55.11884689331055,0.741,43.91902542114258,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,Wang 2016 / Bedir 2024 tarifi,29.080814361572266,0.01875,18.394819259643555,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,Wang tarifi + SDS,50.72257995605469,0.54225,39.93156051635742,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,Trojanowska 2022 sistein,51.27367401123047,0.567,41.08473587036133,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,"2-ME, 70 °C 12 sa (süre testi)",55.783058166503906,0.78225,45.47294616699219,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,Önerilen: 2-ME,58.179622650146484,0.85625,48.02433776855469,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,Önerilen: L-sistein,59.01271438598633,0.875,48.90000534057617,7364.536769899526,False
+Akdağ yok,Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez).,"Önerilen: L-sistein, SDS'siz",33.84014129638672,0.044,22.997085571289062,7364.536769899526,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,Akdağ 2026 tarifi (referans),52.23860168457031,0.63425,44.11591720581055,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,"Akdağ tarifi, 24 sa",54.60550308227539,0.76025,46.113067626953125,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,Wang 2016 / Bedir 2024 tarifi,31.236059188842773,0.02525,21.324485778808594,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,Wang tarifi + SDS,49.34211349487305,0.44225,39.80218505859375,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,Trojanowska 2022 sistein,50.311065673828125,0.48975,41.81686019897461,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,"2-ME, 70 °C 12 sa (süre testi)",54.307716369628906,0.723,45.68370056152344,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,Önerilen: 2-ME,56.72513198852539,0.8425,48.27462387084961,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,Önerilen: L-sistein,57.52125549316406,0.87,48.8811149597168,16762.77232799154,False
+SDS fazlası yüksek,Bağlı SDS tartının ~%25'i ise.,"Önerilen: L-sistein, SDS'siz",36.2999382019043,0.0605,26.144412994384766,16762.77232799154,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,Akdağ 2026 tarifi (referans),57.88179397583008,0.891,49.682403564453125,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,"Akdağ tarifi, 24 sa",59.20720672607422,0.914,50.55596160888672,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,Wang 2016 / Bedir 2024 tarifi,30.884851455688477,0.01225,21.045379638671875,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,Wang tarifi + SDS,52.0782356262207,0.601,42.11669921875,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,Trojanowska 2022 sistein,54.93769836425781,0.75825,46.32754135131836,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,"2-ME, 70 °C 12 sa (süre testi)",58.08295440673828,0.88025,49.2014045715332,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,Önerilen: 2-ME,61.11137008666992,0.95475,52.62884521484375,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,Önerilen: L-sistein,62.02622985839844,0.966,53.60197448730469,16740.31381467526,False
+yavaş çözünme,Çözünme hızı öncülü yarıya iner.,"Önerilen: L-sistein, SDS'siz",36.634765625,0.05325,26.712196350097656,16740.31381467526,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,Akdağ 2026 tarifi (referans),55.968048095703125,0.8185,47.333213806152344,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,"Akdağ tarifi, 24 sa",60.10124588012695,0.9325,51.545310974121094,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,Wang 2016 / Bedir 2024 tarifi,33.30775833129883,0.03575,23.321735382080078,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,Wang tarifi + SDS,55.30546569824219,0.72825,45.09992599487305,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,Trojanowska 2022 sistein,55.597660064697266,0.7805,46.683387756347656,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,"2-ME, 70 °C 12 sa (süre testi)",60.55339813232422,0.93675,51.655189514160156,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,Önerilen: 2-ME,63.04667282104492,0.9735,54.46385192871094,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,Önerilen: L-sistein,63.916770935058594,0.97975,55.375755310058594,14963.293601222793,False
+kayıp ×3,Uzun ısıtmada kayıp üç kat hızlı.,"Önerilen: L-sistein, SDS'siz",38.297630310058594,0.0855,28.134063720703125,14963.293601222793,False

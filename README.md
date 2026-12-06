@@ -116,3 +116,26 @@ aynı MAA miktarında temkinli güveni en yüksek süre seçilir (1 puandan kü�
 Senaryo büyüklükleri `kerma_model.py` bölüm 0.7c'de (`STRES_TESTLERI`).
 
 Kodda `VARSAYIM` diye işaretli değerler kaynakta yoktur; doğrulanmamış başlangıç değerleridir.
+
+## İkinci model: koyun yününden keratin ekstraksiyon verimi
+
+KerMA optimizasyonu tek keratin partisiyle yapılmalı. Bunun için `keratin_model.py`, yünden en yüksek saf keratin
+verimini veren ekstraksiyon koşulunu arar. Verim = (liyofilize kütle × protein oranı) ÷ yıkanmış kuru yün × 100.
+Yöntemler (ekip kararı): üre + SDS + 2-ME (Akdağ 2026) ve üre + L-sistein (Wang 2016 / Bedir 2024).
+
+```bash
+.venv/bin/python keratin_model.py                       # → sonuclar_keratin/
+.venv/bin/python belgeler/keratin_pdf/sekiller.py       # şekiller (matplotlib)
+python belgeler/keratin_pdf/keratin_pdf.py              # reportlab kurulu bir python ile → PDF
+```
+
+- **Model:** Bayesçi mekanistik verim modeli. Kimyaya dayalı tek denklem: indirgeme tamlığı × Arrhenius çözünme
+  kinetiği × uzun ısıtma kaybı × diyaliz geri kazanımı × SDS etkisi. 11 parametrenin öncülleri literatürden gelir.
+  Laboratuvarlar arası sapma ayrı tutulur. Öğrenme: uyarlamalı önem örneklemesi.
+- **Veri:** `keratin_veri/ekstraksiyon_literatur.csv`. 6 gözlem eğitimde, 12 çalışma yalnız karşılaştırmada; her
+  satırda kaynak, DOI, okuma türü ve modele girmeme nedeni yazılı.
+- **Kısıtlar:** T ≤ 75 °C; süre ≤ 24 sa; üre maruziyeti (üre M × 70 °C'ye eşdeğer saat, Ea 127 kJ/mol) ≤ Akdağ
+  tarifi; indirgen literatürde sınanmış dozun altına inmez.
+- **Kendi verileriniz:** `kendi_veri/keratin_ekstraksiyon_kayit.csv` (şablon: `keratin_ekstraksiyon_sablon.csv`).
+  ≥ 4 satırda bir GSR katmanı eklenir ve sonraki deneyleri beklenen iyileşme seçer (`sonraki_deneyler.csv`).
+- **Belge:** `Sonuçlar-maksimum verimde keratin elde etme koyun yününden.pdf` (repo kökü).
