@@ -6,6 +6,12 @@ Tabloya yalnız künyesi PubMed ya da Crossref kaydıyla doğrulanan makaleler a
 okunduğunu gösterir: **tam metin** (PMC yöntem ve sonuç bölümleri), **özet** (PubMed özeti), **arama özeti**
 (yayınevi sayfası açılamadı; web aramasının özeti).
 
+**Okuma kapsamı:**
+- 1b bölümündeki 11 makale PDF'ten tam metin olarak okundu.
+- Bölüm 2'de dört araştırma makalesi tam metinden okundu: Mouro, Mattiello, Bayanmunkh ve Demiray. Diğerleri
+  özetten ya da arama özetinden alındı.
+- Banasaz 2024 derlemesinin ekstraksiyon bölümü tam metinden okundu.
+
 ## 1. Sizin laboratuvarınızın (MAR) şu anki yöntemleri (eğitim verisinden)
 
 | Kaynak | Yöntem | Koşullar | Sonuç |
@@ -14,6 +20,76 @@ okunduğunu gösterir: **tam metin** (PMC yöntem ve sonuç bölümleri), **öze
 | Bedir 2024 (P01) | İndirgeme: üre + L-sistein | 8 M üre + 0,165 M L-sistein; pH 10,5; 75 °C; ≥ 5 sa | Derece ve verim bildirilmemiş |
 
 Bedir 2024'ün tarifi, Wang ve ark. 2016'daki yöntemle aynı (aşağıda 3. bölüm).
+
+## 1b. Gönderdiğiniz 11 makalenin tam metinden okunması (6 Aralık 2026)
+
+On bir makalenin hepsi İndirilenler klasöründeki PDF'lerinden tam metin olarak okundu. Keratin ekstraksiyonu
+yalnız ikisinde var: Akdağ 2026 ve Balters 2026. Diğer dokuzu GelMA ya da ipek üzerine; bunlar yalnız saflaştırma
+adımı için (diyaliz ve liyofilizasyon) bilgi veriyor.
+
+### Akdağ ve ark. 2026 (MAR), *Materials Letters* 405:139713 · [DOI](https://doi.org/10.1016/j.matlet.2025.139713)
+
+- **Ekstraksiyon (bölüm 2.1):**
+  - Karışım: 30 g yün + 900 mL distile su + 270 g üre + 28,8 g SDS + 28,8 g 2-merkaptoetanol.
+  - Koşullar: pH 9-10; 70 °C'de sürekli karıştırma, 48 sa.
+  - Ayırma ve saflaştırma: 4 °C'de 8000 rpm, 15 dk santrifüj; üst faz süzülüyor; 10-12 kDa zarla deiyonize suya
+    karşı diyaliz.
+  - Verim: %65.
+- **Makalede yazmayanlar:**
+  - Yünün yıkanması ve yağının alınması.
+  - Ekstrakt diyalizinin süresi.
+  - Keratinin metakrilasyondan önce liyofilize edilip edilmediği. Yalnız KerMA'nın 3 gün liyofilize edildiği yazıyor.
+  - Verimin neye göre hesaplandığı.
+- **Tarifin kaynağı:** Arslan ve ark. 2017, *Colloids Surf B* 154:160-170 ·
+  [DOI](https://doi.org/10.1016/j.colsurfb.2017.03.034). Bu bir insan saçı keratini çalışmasıdır (PubMed kaydı).
+  Yani tarif yüne özel geliştirilmemiş, saç tarifinden uyarlanmış. Verim karşılaştırması için Shavandi ve ark. 2017
+  (*J Bioact Compat Polym* 32:163-177) gösterilmiş; bu makale PubMed'de yok, okunamadı.
+- **Molekül ağırlığı (SDS-PAGE):**
+  - Ana bant 35-60 kDa: mikrofibrillerden gelen, düşük kükürtlü proteinler.
+  - İkincil bant 14-18 kDa: matristen gelen proteinler.
+  - Sonuç: zincirler büyük ölçüde korunmuş; bu hidrojel için olumlu.
+- **Metakrilasyon:**
+  - Tampon ve başlangıç: 0,25 M NaHCO₃ (pH 9,5); 50 °C'de pH 9,00'a ayarlanıyor.
+  - Durdurma: pH 7,4.
+  - Saflaştırma ve saklama: 12-14 kDa zarla 10 gün diyaliz; 3 gün liyofilizasyon; −20 °C'de saklama.
+- **TNBS:** 20 µg/mL örnek, %0,2 TNBS, 3 sa inkübasyon, 349 nm.
+- **Tutarsızlık:** Sonuçlar bölümü en yüksek dereceyi %57 ± 2,5 olarak veriyor (KerMA-4: %5 keratin, %1 MAA). Özet
+  ve sonuç bölümü ise "%63'e kadar" diyor. Model %57'yi kullanıyor; A01 satırının notunda bu zaten yazılı.
+- **Hâlâ eksik:** Tepkime süresi ve diğer dört formülasyonun koşulları ek tablolarda (S1/S2); bunlara erişilemedi.
+
+### Balters ve Reichl 2026, *J Appl Biomater Funct Mater* · [DOI](https://doi.org/10.1177/22808000261453778)
+
+- **Kaynak:** İnsan saçı (kuaför atığı), yün değil.
+- **Ön işlem:** %0,5 SDS'li suyla yıkama, suyla durulama, havada kurutma.
+- **Ekstraksiyon (Shindai yöntemi):**
+  - Çözelti: 25 mM Tris + 2,6 mM tiyoüre + 5 M üre + %5 2-merkaptoetanol; pH 8,5.
+  - Oran ve koşullar: 20 g saç / 400 mL; 50 °C'de 72 sa hafif karıştırma.
+  - Ayırma: 5000 rpm, 30 dk santrifüj; üst faz süzülüyor; −20 °C'de saklanıyor.
+- **Saflaştırma:**
+  - Diyaliz: 100 mL ekstrakt 5 L suya karşı; 6-8 kDa zar; oda sıcaklığı; 6 gün; su her gün değiştiriliyor.
+  - Son ayırma: 10.000 rpm, 30 dk santrifüj; üst faz kullanılıyor.
+  - Protein miktarı Bradford yöntemiyle ölçülüyor.
+- **Önemli gözlem:** Üre diyalizle uzaklaşınca keratin gerçek çözelti olarak kalmıyor. ~113 nm'lik bir nanoparçacık
+  süspansiyonuna dönüşüyor ve viskozitesi düşük. KerMA bu süspansiyondan sentezlenmiş.
+- **Metakrilasyon:**
+  - Ortam: PBS ile 1:5 seyreltilmiş diyalizat.
+  - MAA, pH 7,4'te tutularak damla damla ekleniyor.
+  - Süre: 2,5 sa (düşük derece) ve 4 sa (yüksek derece); ışıktan korunarak.
+
+### Diğer dokuz makale: yalnız saflaştırma bilgisi
+
+| Makale | Konu | Diyaliz | Liyofilizasyon ve saklama |
+|---|---|---|---|
+| Baykara 2023 (MAR), *Front Bioeng Biotechnol* | GelMA | 14 kDa; distile suya karşı; 40 °C; 2 gün | 3 gün; +4 °C |
+| Saraj 2026 (MAR), *ACS Omega* | GelMA mikroiğne | 12-14 kDa; 5 gün | süzme sonrası liyofilizasyon; −20 °C |
+| Bedir 2025 (MAR), *Macromol Mater Eng* | GelMA yama | 14 kDa; 40 °C; 4 gün | 4 gün; 4 °C |
+| Daaboul 2025, *Macromol Biosci* | GelMA/NIPAm | 12-14 kDa; 7 gün | −80 °C'de dondurma, liyofilizasyon |
+| Hong 2021, *Biomolecules* | ipek-GMA; diyaliz süresinin etkisi | 12-14 kDa; 0-7 gün karşılaştırması | −80 °C'de ≥ 24 sa dondurma, 7 gün liyofilizasyon |
+| Kim 2018, *Nat Commun*; Wu 2026, *J Mater Chem B*; Baykara 2026, *MRS Bull*; Amirian 2023, *Biomacromolecules* (derleme) | ipek fibroini | ekstraksiyon için kullanılabilir bilgi yok | — |
+
+Hong 2021'in sonucu: Tepkimeye girmemiş GMA kalıntısı diyalizin 1. gününden, ölü hücre oranı 2. gününden itibaren
+azalıyor. Diyaliz süresi, kalıntı kimyasalı ve hücre canlılığını doğrudan belirliyor. Bu, H-5 kriteri için alınan
+"diyaliz ≥ 7 gün" kararını destekliyor.
 
 ## 2. Son yıllardaki araştırma makaleleri (2021-2026)
 
@@ -44,7 +120,21 @@ Bedir 2024 (MAR) bu tarifi aynen kullanmış.
 
 ## 4. Derlemeler
 
-- Banasaz ve Ferraro 2024, *Polymers* 16:1999 · [DOI](https://doi.org/10.3390/polym16141999) · açık erişim: hayvansal yan ürünlerden keratin; geleneksel ve yeni ekstraksiyon yöntemleri.
+- Banasaz ve Ferraro 2024, *Polymers* 16:1999 · [DOI](https://doi.org/10.3390/polym16141999) · açık erişim: hayvansal yan ürünlerden keratin; geleneksel ve yeni ekstraksiyon yöntemleri. **Ekstraksiyon bölümü tam metinden okundu:**
+  - **Yünün bileşimi:** ~%95 keratin, ~%1 mumsu yağ. Yüksek kükürtlü proteinler matrisi oluşturuyor, düşük kükürtlü
+    proteinler lifleri (ara filamentler). Yüksek kükürtlü kısımda lizin daha az.
+  - **İndirgeme:** En yaygın kimyasal yöntem. Yüksek derişimli üre (8 M'ye kadar) ve SDS gibi yüzey aktif maddelerle
+    birlikte kullanılıyor; yüzey aktif madde çözünmüş keratini kararlı tutuyor. Sakıncası: 2-merkaptoetanol ve
+    tiyoller pahalı ve toksik.
+  - **Sülfit (metabisülfit):** Daha ucuz ve daha az toksik ama verim daha düşük. Örnek: Zhou ve ark., 0,125 M
+    Na₂S₂O₅ + 0,05 M SDS + 2 M üre; verim ~%49, ~14,4 kDa.
+  - **Alkali hidroliz:** Kahverengi ürün veriyor; mekanik özellikler kayboluyor; düşük molekül ağırlıklı kısım film
+    oluşturamıyor.
+  - **Oksidasyon (perasetik asit vb.):** Keratoz veriyor; sisteinler sisteik aside dönüşüyor ve bazı amino asitler
+    bozulabiliyor. Bu kimya indirgenmiş keratinden farklı; eğitim verisindeki Yakar tezi (A05) bu türdendi.
+  - **İyonik sıvılar:** Yünde verim düşük; 100-130 °C'de 10-24 sa çalışılmış, verim en çok %11.
+  - **Enzim ve mikroorganizma:** Verim yüksek olabilir ama zincirler daha kısa kalıyor. Su ve ark. yünden
+    biyomedikal kullanım için 10-45 kDa kesir elde etmiş.
 - Giteru ve ark. 2023, *Compr Rev Food Sci Food Saf* 22:643-687 · [DOI](https://doi.org/10.1111/1541-4337.13087): yün keratininin ekstraksiyonu ve saflaştırılması; sülfitoliz, oksidasyon ve enzimatik yöntemler.
 - Chilakamarry ve ark. 2021, *3 Biotech* · [DOI](https://doi.org/10.1007/s13205-021-02734-7) · açık erişim: keratin ekstraksiyon yöntemleri.
 - Mandal ve ark. 2026, *Curr Protein Pept Sci* · [DOI](https://doi.org/10.2174/0113892037419510251113055014): keratin atıklarının değerlendirilmesi, biyomedikal uygulamalar.
@@ -63,6 +153,15 @@ Bedir 2024 (MAR) bu tarifi aynen kullanmış.
   hücre canlılığı (H-5) için kritik.
 - **Verimler karşılaştırılırken dikkat:** Çalışmalar verimi farklı tanımlıyor (çözünen yün %, liyofilize kütle %,
   Bradford proteini %). Bu yüzden sayılar doğrudan karşılaştırılamaz.
+- **Yağ giderme:** Yünde ~%1 mumsu yağ var. Mattiello 2022 yünü etanolle, Balters 2026 saçı %0,5 SDS ile önceden
+  yıkıyor. Akdağ 2026'da bu adım yazmıyor; laboratuvarın gerçekte ne yaptığı kayda geçirilmeli.
+- **Çözünürlük:** Üre diyalizle uzaklaşınca keratin topaklanabiliyor. Balters 2026'da ~113 nm'lik süspansiyona
+  dönüşmüş; Zhang 2026'ya göre matris proteinleri çöküyor. Bu yüzden diyalizden sonra bir santrifüj adımı
+  eklenmesi ve ürünün çözelti mi süspansiyon mu olduğunun not edilmesi önerilir. Süspansiyonda MAA'nın aminlere
+  erişimi ve TNBS ölçümü farklılaşabilir. Bu bir çıkarımdır; doğrudan ölçen bir çalışma bulunamadı.
+- **Amin içeriği yönteme bağlı olabilir:** Lizin, yüksek kükürtlü matris proteinlerinde daha az. Bir yöntem lif
+  proteinlerini ya da matris proteinlerini daha fazla çözüyorsa, gram başına amin miktarı ve dolayısıyla gereken
+  MAA değişebilir. Bu da bir çıkarımdır; ham keratinin amin içeriğini her partide ölçmek bu riski kapatır.
 - **Bulunamayan:** Ekstraksiyon yönteminin metakrilasyon derecesine etkisini doğrudan inceleyen bir çalışma bu
   taramada bulunamadı.
 
