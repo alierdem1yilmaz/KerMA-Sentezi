@@ -132,10 +132,11 @@ python belgeler/keratin_pdf/keratin_pdf.py              # reportlab kurulu bir p
 - **Model:** Bayesçi mekanistik verim modeli. Kimyaya dayalı tek denklem: indirgeme tamlığı × Arrhenius çözünme
   kinetiği × uzun ısıtma kaybı × diyaliz geri kazanımı × SDS etkisi. 11 parametrenin öncülleri literatürden gelir.
   Laboratuvarlar arası sapma ayrı tutulur. Öğrenme: uyarlamalı önem örneklemesi.
-- **Veri:** `keratin_veri/ekstraksiyon_literatur.csv`. 6 gözlem eğitimde, 12 çalışma yalnız karşılaştırmada; her
-  satırda kaynak, DOI, okuma türü ve modele girmeme nedeni yazılı.
+- **Veri:** `keratin_veri/ekstraksiyon_literatur.csv`. 7 gözlem eğitimde (6 yayın + laboratuvarın 7 Aralık 2026
+  yanıtı: Akdağ'ın %65'i kuru toz ÷ yıkanmış kuru yün, ~16 sa; yün tamamen çözünüyor), 12 çalışma yalnız
+  karşılaştırmada; her satırda kaynak, DOI, okuma türü ve modele girmeme nedeni yazılı.
 - **Kısıtlar:** T ≤ 75 °C; süre ≤ 24 sa; üre maruziyeti (üre M × 70 °C'ye eşdeğer saat, Ea 127 kJ/mol) ≤ Akdağ
-  tarifi; indirgen literatürde sınanmış dozun altına inmez.
+  tarifi (4,5 M × 16 sa = 72); indirgen literatürde sınanmış dozun altına inmez.
 - **Kendi verileriniz:** `kendi_veri/keratin_ekstraksiyon_kayit.csv` (şablon: `keratin_ekstraksiyon_sablon.csv`).
   ≥ 4 satırda bir GSR katmanı eklenir ve sonraki deneyleri beklenen iyileşme seçer (`sonraki_deneyler.csv`).
 - **Belge:** `Sonuçlar-maksimum verimde keratin elde etme koyun yününden.pdf` (repo kökü).

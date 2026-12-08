@@ -53,8 +53,12 @@ def it(ys, bosluk):
 
 # ── Şekil 1: süre × sıcaklık, iki yöntem ─────────────────────────────────────
 fig, eksenler = plt.subplots(1, 2, figsize=(6.9, 3.45), dpi=250, sharey=True)
-basliklar = {"2ME": "a) Üre + SDS + 2-ME (7 M üre, 0,6 M 2-ME, 1:20)",
-             "LCYS": "b) Üre + L-sistein + SDS (8 M üre, 0,165 M, pH 10,5, 1:20)"}
+_m, _c = J["en_iyi"]["2ME"], J["en_iyi"]["LCYS"]
+_s = lambda v: f"{v:g}".replace(".", ",")
+basliklar = {"2ME": f"a) Üre + SDS + 2-ME ({_s(_m['ure_M'])} M üre, {_s(_m['indirgen_M'])} M 2-ME, "
+                    f"1:{_m['flotte_mL_g']:.0f})",
+             "LCYS": f"b) Üre + L-sistein + SDS ({_s(_c['ure_M'])} M üre, {_s(_c['indirgen_M'])} M, pH 10,5, "
+                     f"1:{_c['flotte_mL_g']:.0f})"}
 for ax, m in zip(eksenler, ["2ME", "LCYS"]):
     eg = [e for e in J["egriler"] if e["yontem"] == m]
     oner = J["en_iyi"][m]
@@ -75,22 +79,24 @@ for ax, m in zip(eksenler, ["2ME", "LCYS"]):
         son_y.append(y[-1])
     for e, yy in zip(eg, it(son_y, 4.2)):
         ax.text(48.8, yy, f"{e['T_C']} °C", color=INK1, fontsize=7.5, va="center", ha="left")
-    ax.plot(oner["t_sa"], oner["verim_ort"], "o", ms=8.5, color=SICAKLIK[1], mec=YUZEY, mew=1.8, zorder=6)
+    oner_renk = SICAKLIK[[e["T_C"] for e in eg].index(oner["T_C"])]
+    ax.plot(oner["t_sa"], oner["verim_ort"], "o", ms=8.5, color=oner_renk, mec=YUZEY, mew=1.8, zorder=6)
     ax.annotate(f"önerilen: {oner['T_C']:.0f} °C, {oner['t_sa']:.0f} sa → %{oner['verim_ort']:.0f}".replace(".", ","),
-                xy=(oner["t_sa"], oner["verim_ort"]), xytext=((1.5, 93) if m == "2ME" else (27, 85)), fontsize=7.5,
-                color=INK1, fontweight="bold", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8), zorder=7)
-    hedef_cizgisi(ax, 26 if m == "2ME" else 38, 48.6, "top")
+                xy=(oner["t_sa"], oner["verim_ort"]), xytext=(oner["t_sa"], 84), fontsize=7.5, ha="left",
+                color=INK1, fontweight="bold", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8, relpos=(0, 0)),
+                zorder=7)
+    ax.axhline(50, color=INK2, lw=0.9, ls=(0, (4, 3)), zorder=1)
     if m == "2ME":
-        ax.errorbar(48, 65, yerr=6.7, fmt="o", ms=6.5, mfc="none", mec=INK1, mew=1.2, ecolor=INK1, elinewidth=0.9,
+        ax.errorbar(16, 65, yerr=3, fmt="o", ms=6.5, mfc="none", mec=INK1, mew=1.2, ecolor=INK1, elinewidth=0.9,
                     capsize=2.5, zorder=8)
-        ax.annotate("Akdağ 2026 (MAR)\n70 °C, 4,5 M üre, 1:30", xy=(48, 65), xytext=(47, 84), fontsize=7.2,
-                    color=INK1, ha="right", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7), zorder=7)
+        ax.annotate("Akdağ 2026 (MAR): 70 °C, 16 sa,\n4,5 M üre, 1:30; tartılan toz", xy=(16, 65), xytext=(1.5, 93),
+                    fontsize=7.2, color=INK1, ha="left", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7), zorder=7)
         ax.plot(12, 26.2, "D", ms=6, mfc="none", mec=INK1, mew=1.2, zorder=8)
         ax.annotate("Ramya 2020: 50 °C,\nkırmızı koyun kılı", xy=(12, 26.2), xytext=(15, 12), fontsize=7.2, color=INK1,
                     arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7), zorder=7)
         ax.plot(24, 63, "v", ms=7, mfc="none", mec=INK1, mew=1.2, zorder=8)
-        ax.annotate("Trojanowska 2022:\n70 °C'de < %63", xy=(24, 63), xytext=(36, 70.5), fontsize=7.2, color=INK1,
-                    ha="center", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7), zorder=7)
+        ax.annotate("Trojanowska 2022:\n70 °C'de < %63", xy=(24, 63), xytext=(32, 72), fontsize=7.2, color=INK1,
+                    ha="left", arrowprops=dict(arrowstyle="-", color=INK2, lw=0.7, relpos=(0, 0.5)), zorder=7)
     else:
         ax.plot(24, 56, "o", ms=6.5, mfc="none", mec=INK1, mew=1.2, zorder=8)
         ax.annotate("Trojanowska 2022: 70 °C,\nsistein yalnız 0,83 mmol/g", xy=(24, 56), xytext=(25.5, 33), fontsize=7.2,
@@ -108,9 +114,10 @@ eksenler[0].set_ylabel("Saf kuru keratin / yıkanmış kuru yün (%)", color=INK
 fig.legend(handles=[
     Line2D([], [], color=SICAKLIK[2], lw=2, label="Model ortalaması, laboratuvarınız için (koyu = sıcak)"),
     Line2D([], [], color=SICAKLIK[2], lw=1.6, ls=(0, (2.5, 2)), label="Üre maruziyeti Akdağ tarifini aşıyor"),
-    Patch(color=SICAKLIK[1], alpha=0.25, lw=0, label="Tek partinin %80 aralığı (65 °C)"),
+    Patch(color=SICAKLIK[1], alpha=0.25, lw=0, label=f"Tek partinin %80 aralığı (önerilen sıcaklık, {_m['T_C']:.0f} °C)"),
     Line2D([], [], marker="o", ls="", ms=6.5, mfc="none", mec=INK1, mew=1.2, label="Literatür (bildirildiği gibi)"),
-], loc="lower center", ncol=2, fontsize=7, frameon=False, labelcolor=INK1, handlelength=1.8, bbox_to_anchor=(0.5, -0.01),
+    Line2D([], [], color=INK2, lw=0.9, ls=(0, (4, 3)), label="Hedef: %50"),
+], loc="lower center", ncol=3, fontsize=7, frameon=False, labelcolor=INK1, handlelength=1.8, bbox_to_anchor=(0.5, -0.01),
     columnspacing=2.5)
 fig.tight_layout(rect=(0, 0.1, 0.985, 1))
 fig.savefig(BURA / "sekil1_sure_sicaklik.png", facecolor=YUZEY)

@@ -57,6 +57,42 @@ def tr(x, d=1):
     return f"{x:.{d}f}".replace(".", ",")
 
 
+# Türkçe ek uyumu: ek, sayının okunuşunun son kelimesine göre seçilir (%26'sı, %70'i, %53'e, %32'de ...).
+_BIRLER = {1: "bir", 2: "iki", 3: "üç", 4: "dört", 5: "beş", 6: "altı", 7: "yedi", 8: "sekiz", 9: "dokuz"}
+_ONLAR = {1: "on", 2: "yirmi", 3: "otuz", 4: "kırk", 5: "elli", 6: "altmış", 7: "yetmiş", 8: "seksen", 9: "doksan"}
+
+
+def _son_kelime(metin):
+    metin = metin.replace("%", "").replace("~", "").strip()
+    n = int(metin.split(",")[1]) if "," in metin and int(metin.split(",")[1]) else int(metin.split(",")[0])
+    if n == 0:
+        return "sıfır"
+    if n % 10:
+        return _BIRLER[n % 10]
+    if n % 100:
+        return _ONLAR[(n % 100) // 10]
+    return "yüz" if n % 1000 else "bin"
+
+
+def n0(x):
+    return f"{x:.0f}"
+
+
+def ek(metin, tur):
+    """metin: yazılan sayı ('26', '1,46'); tur: 'i' (iyelik), 'e' (yönelme), 'de' (bulunma), 'den' (ayrılma),
+    'lik'. Sayıyla birlikte döner: ek('26', 'i') → "26'sı"."""
+    k = _son_kelime(metin)
+    unlu = [c for c in k if c in "aeıioöuü"][-1]
+    ince, yuvarlak = unlu in "eiöü", unlu in "ouöü"
+    A = "e" if ince else "a"
+    I = {(False, False): "ı", (True, False): "i", (False, True): "u", (True, True): "ü"}[(ince, yuvarlak)]
+    unluyle_biter, sert = k[-1] in "aeıioöuü", k[-1] in "pçtkfhsş"
+    D = "t" if sert else "d"
+    son = {"i": ("s" if unluyle_biter else "") + I, "e": ("y" if unluyle_biter else "") + A, "de": D + A,
+           "den": D + A + "n", "lik": "l" + I + "k"}[tur]
+    return f"{metin}'{son}"
+
+
 def yuzde(p, d=0):
     return "%" + tr(100 * p, d)
 
@@ -104,7 +140,7 @@ def alt_bilgi(canvas, doc):
     canvas.saveState()
     canvas.setFont("Arial", 7.3)
     canvas.setFillColor(INK2)
-    canvas.drawString(18 * mm, 10 * mm, "Koyun yününden keratin eldesi · Sonuçlar · 6 Aralık 2026 · gizli")
+    canvas.drawString(18 * mm, 10 * mm, "Koyun yününden keratin eldesi · Sonuçlar · 2. sürüm, 8 Aralık 2026 · gizli")
     canvas.drawRightString(A4[0] - 18 * mm, 10 * mm, f"sayfa {doc.page}")
     canvas.restoreState()
 
@@ -113,16 +149,39 @@ def alt_bilgi(canvas, doc):
 REF = {r["ad"]: r for r in J["referans"]}
 ME, CY = REF["Önerilen: 2-ME"], REF["Önerilen: L-sistein"]
 CY0 = REF["Önerilen: L-sistein, SDS'siz"]
-AK, AK24 = REF["Akdağ 2026 tarifi (referans)"], REF["Akdağ tarifi, 24 sa"]
+AK, AK48 = REF["Akdağ tarifi, 16 sa (şimdiki)"], REF["Akdağ tarifi, 48 sa (makaledeki)"]
 WG, WGS = REF["Wang 2016 / Bedir 2024 tarifi"], REF["Wang tarifi + SDS"]
-TJ, ST = REF["Trojanowska 2022 sistein"], REF["2-ME, 70 °C 12 sa (süre testi)"]
+TJ, ST = REF["Trojanowska 2022 sistein"], REF["Akdağ tarifi, 8 sa (süre testi)"]
 PAR = J["parametreler"]
 B = J["b_MAR"]
 STRES = J["stres"]
+CI_AK = J["CI_akdag"]
 
 
 def stres_P(senaryo, ad):
     return next(s["P_hedef50"] for s in STRES if s["senaryo"] == senaryo and s["ad"] == ad)
+
+
+def g(v):
+    """Sayıyı gereksiz sıfırsız, virgülle yazar (8 → 8; 0,165 → 0,165)."""
+    return f"{v:g}".replace(".", ",")
+
+
+def arr(T, Ea):
+    """70 °C'ye göre Arrhenius çarpanı."""
+    import math
+    return math.exp(-Ea / 8.314e-3 * (1 / (T + 273.15) - 1 / 343.15))
+
+
+def ozet_kosul(r, indirgen):
+    return (f"{r['T_C']:.0f} °C, {r['t_sa']:.0f} sa, {g(r['ure_M'])} M üre, {indirgen}, SDS %3 (a/h), "
+            f"yün:çözelti 1:{r['flotte_mL_g']:.0f}")
+
+
+ME_KOSUL = ozet_kosul(ME, f"{g(ME['indirgen_M'])} M 2-merkaptoetanol")
+UREBOZ_60 = arr(ME["T_C"], 127.0)                     # önerilen sıcaklıkta üre bozunması / 70 °C
+KAZANC_60_70 = 1 / arr(ME["T_C"], PAR["Ea"]["sonsal_medyan"])  # 70 °C çözünme hızı / önerilen sıcaklıktaki
+URE_HIZ = (8 / 4.5) ** PAR["beta_u"]["sonsal_medyan"]   # 8 M / 4,5 M üre: çözünme hızı oranı
 
 
 # Keratin ihtiyacı (KerMA planı: Sentez kaydı 24 sentez × 2,5 g; iki Bayesçi optimizasyon turu × 12 sentez; %10 yedek)
@@ -141,30 +200,35 @@ h += [P("Sonuçlar", "baslik"),
       P("Koyun yününden en yüksek verimde keratin eldesi: önerilen ekstraksiyon koşulları, modelin dayanakları "
         "ve tek keratin partisi için laboratuvar planı", "altbaslik"),
       P("Model: keratin_model.py, Bayesçi mekanistik verim modeli (GitHub: alierdem1yilmaz/KerMA-Sentezi). Veri: "
-        "keratin_veri/ekstraksiyon_literatur.csv (Akdağ 2026 ve 2016-2022 arası dört çalışma; ayrıntı Bölüm 4). "
-        "Verim tanımı (ekip kararı): diyaliz ve liyofilizasyondan sonra elde edilen <b>saf kuru keratin ÷ yıkanmış "
-        "kuru yün</b>. Bütün tahminler bu sürümün çıktısıdır; kendi ekstraksiyon sonuçlarınız eklendikçe değişecektir.",
+        "keratin_veri/ekstraksiyon_literatur.csv (Akdağ 2026, laboratuvarın 7 Aralık 2026 yanıtı ve 2016-2022 arası "
+        "dört çalışma; ayrıntı Bölüm 4). Verim tanımı (ekip kararı, laboratuvarın kullandığıyla aynı): diyaliz ve "
+        "liyofilizasyondan sonra elde edilen <b>saf kuru keratin ÷ yıkanmış kuru yün</b>. Bütün tahminler bu sürümün "
+        "çıktısıdır; kendi ekstraksiyon sonuçlarınız eklendikçe değişecektir.",
         "kunye")]
 ozet = [
     P("<b>Kısaca</b>"),
-    Paragraph(f"Hedef olan <b>%50 verim iki yöntemle de ulaşılabilir görünüyor</b>. Model, ikisi için de ~%{ME['verim_ort']:.0f}'lik "
-              f"bir tavan öngörüyor; iki yöntemin farkı (<b>{tr(abs(CY['verim_ort'] - ME['verim_ort']))} puan</b>) "
-              f"belirsizliğin çok altında.", S["kutu"], bulletText="•"),
-    Paragraph(f"<b>Önerilen koşul (2-ME yolu):</b> 65 °C, 24 sa, 7 M üre, 0,6 M 2-merkaptoetanol, SDS %3 (a/h), "
-              f"yün:çözelti 1:20, pH 9,5-10. Beklenen verim %{ME['verim_ort']:.0f} (tek partinin %80 aralığı "
+    Paragraph(f"<b>Laboratuvarınızın şimdiki tarifi hedefi zaten geçiyor.</b> Laboratuvar, Akdağ 2026'daki %65'in "
+              f"diyaliz ve liyofilizasyon sonrası kuru tozun yıkanmış kuru yüne oranı olduğunu ve yünün overnight "
+              f"(~16 sa) tamamen çözündüğünü doğruladı. Model bu tarif (70 °C, 16 sa, 4,5 M üre) için "
+              f"%{AK['verim_ort']:.0f} saf keratin (tartılan toz, bağlı SDS dahil, ~%{AK['tartilan_ort']:.0f}) ve "
+              f"%50'yi geçme olasılığı {yuzde(AK['P_hedef50'])} öngörüyor.", S["kutu"], bulletText="•"),
+    Paragraph(f"<b>Model daha yüksek verimli bir koşul bulamadı.</b> İki yöntemde de en iyi koşullar ~%"
+              f"{ek(n0(ME['verim_ort']), 'lik')} bir tavanda toplanıyor; Akdağ tarifi bu tavana 1 puandan yakın. Önerilen "
+              f"koşulların kazancı verim değil, üre maruziyeti: Akdağ tarifinin {tr(ME['karb_akdag_orani'], 2)} katı "
+              f"(karbamilasyon, metakrilasyonun hedefi olan aminleri bloke eden yan tepkime; Bölüm 3.3).",
+              S["kutu"], bulletText="•"),
+    Paragraph(f"<b>Önerilen koşul (2-ME yolu):</b> {ME_KOSUL}, pH 9,5-10. Beklenen %{ME['verim_ort']:.0f} (tek partinin %80 aralığı "
               f"%{ME['verim_P10']:.0f}-{ME['verim_P90']:.0f}); %50'yi geçme olasılığı {yuzde(ME['P_hedef50'])}, "
-              f"temkinli {yuzde(ME['P_temkinli'])}.", S["kutu"], bulletText="•"),
-    Paragraph(f"<b>Eşdeğer seçenek (L-sistein yolu):</b> 65 °C, 24 sa, 8 M üre, 0,165 M L-sistein, SDS %3, 1:20, "
-              f"pH 10,5. Beklenen %{CY['verim_ort']:.0f}; olasılık {yuzde(CY['P_hedef50'])}, temkinli "
-              f"{yuzde(CY['P_temkinli'])}.", S["kutu"], bulletText="•"),
-    Paragraph(f"<b>En büyük üç kazanç:</b> (1) süre Akdağ tarifindeki 48 sa'ten 24 sa'e iniyor, verim düşmüyor; "
-              f"(2) üreden gelen karbamilasyon maruziyeti (metakrilasyonun hedefi olan aminleri bloke eden yan tepkime) "
-              f"Akdağ tarifinin %{100 * ME['karb_akdag_orani']:.0f}'ına iniyor; (3) L-sistein tarifine (Wang 2016 / "
-              f"Bedir 2024) SDS eklemek tahmini verimi %{WG['verim_ort']:.0f}'den %{WGS['verim_ort']:.0f}'e, "
-              f"süreyi 24 sa'e uzatmak %{CY['verim_ort']:.0f}'ye çıkarıyor.", S["kutu"], bulletText="•"),
-    Paragraph(f"<b>İlk iş:</b> Akdağ 2026'daki %65'in nasıl hesaplandığını laboratuvara sorun. Bu değer saf kuru "
-              f"keratin değil de çözünen yün yüzdesiyse, önerilen koşulların %50'yi geçme olasılığı "
-              f"{yuzde(ME['P_akdag_cozunme'])}-{yuzde(CY['P_akdag_cozunme'])}'e düşer.", S["kutu"], bulletText="•"),
+              f"temkinli {yuzde(ME['P_temkinli'])}. <b>Eşdeğeri (L-sistein yolu):</b> aynı koşul, "
+              f"{g(CY['indirgen_M'])} M L-sistein, pH 10,5; %{CY['verim_ort']:.0f}, olasılık {yuzde(CY['P_hedef50'])}. "
+              f"L-sistein 2-ME'den çok daha az zehirlidir.", S["kutu"], bulletText="•"),
+    Paragraph(f"<b>Süreyi uzatmayın, SDS'yi çıkarmayın.</b> Makalede yazan 48 sa beklenen verimi "
+              f"%{ek(n0(AK48['verim_ort']), 'e')} düşürür ve üre maruziyetini {AK48['karb_akdag_orani']:.0f} katına çıkarır. "
+              f"SDS'siz L-sistein tarifi (Wang 2016 / Bedir 2024) ~%{ek(n0(WG['verim_ort']), 'de')} kalır.",
+              S["kutu"], bulletText="•"),
+    Paragraph("<b>Üre ne yapar?</b> Disülfit bağlarını kesmez (o işi 2-ME ya da L-sistein yapar); hidrojen bağlarını "
+              "çözerek lifi şişirir, indirgeni lifin içine ulaştırır ve kopan zincirleri çözeltide tutar. Bedeli "
+              "karbamilasyondur (Bölüm 3.2-3.3).", S["kutu"], bulletText="•"),
     Paragraph(f"<b>Tek parti için:</b> bütün KerMA planı (ilk tur + iki Bayesçi optimizasyon turu + %10 yedek) yaklaşık "
               f"<b>{TOPLAM} g keratin</b> ister. Bunun için ~{YUN_YUVARLAK} g yıkanmış kuru yün, aynı koşulla birkaç "
               f"alt partide işlenip <b>liyofilize tozlar birleştirilerek tek ana parti</b> yapılmalı (Bölüm 5).",
@@ -181,42 +245,58 @@ h += [P("1. Amaç ve verimin tanımı", "h1"),
       P("Verim makalelerde farklı tanımlanıyor: çözünen yün yüzdesi, liyofilize kütle ya da protein ölçümü (Bradford). "
         "Bu belgede tek tanım kullanılır: <b>verim = (liyofilize kütle × protein oranı) ÷ yıkanmış kuru yün × 100</b>. "
         "Protein oranı, tartıya giren bağlı SDS'yi ayıklamak içindir. Ölçülmezse, SDS'li ekstraksiyonlarda tartılan "
-        "kütle saf keratinden biraz fazladır; model bu farkı ayrıca tahmin eder (Tablo 1'de \"tartılan kütle\").")]
+        "kütle saf keratinden biraz fazladır; model bu farkı ayrıca tahmin eder (Tablo 1'de \"tartılan kütle\")."),
+      P("<b>Laboratuvarın yanıtı (7 Aralık 2026).</b> Akdağ 2026'daki %65 aynı tanımla hesaplanmış: diyaliz ve "
+        "liyofilizasyondan sonraki kuru toz ÷ başlangıçtaki yıkanmış ve kurutulmuş yün. Protein oranı ölçülmediği için "
+        "bu değer tartılan kütledir; içinde keratine bağlı kalan SDS de vardır. Ekstraksiyon overnight sürüyor (~16 sa; "
+        "makalede 48 sa yazıyor) ve yün bu sürede tamamen çözünüyor. Önceki sürümün en büyük açık sorusu (\"%65 çözünen "
+        "yün yüzdesi olabilir mi?\") böylece kapandı. Model bu üç bilgiyi de kullanır (Bölüm 4.3).")]
 
 # ── 2. Önerilen koşullar ─────────────────────────────────────────────────────
 h += [P("2. Önerilen ekstraksiyon koşulları", "h1"),
-      P("Tablo 1 iki yöntemin önerilen koşullarını ve beklenen sonuçlarını verir. İkisi de aynı sıcaklık, süre ve "
-        "yün:çözelti oranını kullanır; fark indirgende ve pH'tadır. Önce iki koşulu küçük ölçekte deneyip (Bölüm 7) "
-        "kazananla büyük partiyi üretmeniz önerilir.")]
+      P("Tablo 1 iki yöntemin önerilen koşullarını, karşılaştırma için de laboratuvarınızın şimdiki tarifini (Akdağ "
+        "2026, 16 sa) verir. Önerilen iki koşul aynı sıcaklık, süre ve yün:çözelti oranını kullanır; fark indirgende ve "
+        "pH'tadır. Üçü de aynı verim tavanındadır; aralarındaki seçim verime değil üre maruziyetine, süreye ve "
+        "güvenliğe dayanır. Önce üçünü küçük ölçekte deneyip (Bölüm 7) kazananla büyük partiyi üretmeniz önerilir.")]
 r10m, r10c = ME["reaktif_10g"], CY["reaktif_10g"]
 t1 = [
-    ["Parametre", "2-ME yolu (önerilen)", "L-sistein yolu (eşdeğer)", "Gerekçe (ayrıntı Bölüm 3)"],
-    ["Yün ön işlemi", "yıkama, etanolle yağ giderme, kurutma, ≤ 5 mm kesme", "aynı", "Mattiello 2022, Trojanowska 2022"],
-    ["Yün : çözelti", "1 g : 20 mL", "1 g : 20 mL", "Wang, Trojanowska, Ramya; Akdağ 1:30"],
-    ["Üre", "7 M", "8 M", "7 M, 8 M ile eşdeğer verim; üre bozunması ~%12 daha az"],
-    ["İndirgen", "2-ME 0,6 M (12 mmol / g yün = 0,94 g/g)", "L-sistein 0,165 M (3,3 mmol/g = 0,40 g/g)",
-     "Literatürde sınanmış dozlar; model ~2 mmol/g'da doygunluk görüyor"],
-    ["SDS", "%3 a/h (0,6 g / g yün)", "%3 a/h (0,6 g / g yün)", "SDS'siz verim ~%36'ya düşüyor"],
-    ["Başlangıç pH'ı", "9,5-10 (Akdağ)", "10,5, NaOH ile (Wang)", "tiyolat oluşumu; pH > 11'de zincir kopması"],
-    ["Sıcaklık, süre", "65 °C, 24 sa, sürekli karıştırma, kapalı kap", "65 °C, 24 sa, sürekli karıştırma, kapalı kap",
-     "eğri 24 sa'te düzleşiyor; 65 °C'de üre bozunması 70 °C'nin ~yarısı"],
+    ["Parametre", "2-ME yolu (önerilen)", "L-sistein yolu (eşdeğer)", "Akdağ tarifi (şimdiki)", "Gerekçe (Bölüm 3)"],
+    ["Yün ön işlemi", "yıkama, yağ giderme, kurutma, ≤ 5 mm kesme", "aynı", "yıkanmış, kurutulmuş",
+     "Mattiello 2022, Trojanowska 2022"],
+    ["Yün : çözelti", f"1 g : {ME['flotte_mL_g']:.0f} mL", f"1 g : {CY['flotte_mL_g']:.0f} mL", "1 g : 30 mL",
+     "1:20 aynı indirgen/yün oranını daha az çözeltiyle verir"],
+    ["Üre", f"{g(ME['ure_M'])} M", f"{g(CY['ure_M'])} M", "4,5 M (270 g / 900 mL su)",
+     f"4,5-8 M arası hızı az değiştirir (8 M ~{tr(URE_HIZ, 2).rstrip('0').rstrip(',')} kat); "
+     f"{ME['T_C']:.0f} °C'de yavaşlayan çözünmeyi telafi eder"],
+    ["İndirgen", f"2-ME {g(ME['indirgen_M'])} M (12 mmol/g yün = 0,94 g/g)",
+     f"L-sistein {g(CY['indirgen_M'])} M (3,3 mmol/g = 0,40 g/g)", "2-ME 0,41 M (12,3 mmol/g)",
+     "sınanmış dozlar; model ~2 mmol/g'da doygunluk görüyor"],
+    ["SDS", "%3 a/h (0,6 g / g yün)", "%3 a/h (0,6 g / g yün)", "0,96 g / g yün",
+     f"SDS'siz verim ~%{ek(n0(CY0['verim_ort']), 'e')} düşüyor"],
+    ["Başlangıç pH'ı", "9,5-10", "10,5, NaOH ile (Wang)", "9-10", "tiyolat oluşumu; pH > 11'de zincir kopması"],
+    ["Sıcaklık, süre", f"{ME['T_C']:.0f} °C, {ME['t_sa']:.0f} sa, karıştırarak, kapalı kap",
+     f"{CY['T_C']:.0f} °C, {CY['t_sa']:.0f} sa, karıştırarak, kapalı kap", "70 °C, overnight (~16 sa)",
+     f"{ME['T_C']:.0f} °C'de üre bozunması 70 °C'nin ~%{ek(n0(100 * UREBOZ_60), 'i')}; çözünme ~{tr(KAZANC_60_70)} kat yavaş"],
     ["Ayırma ve saflaştırma", "süzme; 8000 rpm 15 dk 4 °C; 10-12 kDa diyaliz ≥ 3 gün; santrifüj; liyofilizasyon",
-     "aynı (+ diyalizde çöken sistin santrifüjle ayrılır)", "Akdağ 2026; Trojanowska 2022"],
-    ["Beklenen verim (saf)", f"%{ME['verim_ort']:.0f} (%80 aralık {ME['verim_P10']:.0f}-{ME['verim_P90']:.0f})",
-     f"%{CY['verim_ort']:.0f} (%80 aralık {CY['verim_P10']:.0f}-{CY['verim_P90']:.0f})", "tek bir yeni parti için"],
-    ["P(verim ≥ %50)", yuzde(ME["P_hedef50"], 1), yuzde(CY["P_hedef50"], 1), "hedef"],
-    ["P(verim ≥ %65)", yuzde(ME["P_65"]), yuzde(CY["P_65"]), "Akdağ'ın bildirdiği düzey"],
-    ["Temkinli P(≥ %50)", yuzde(ME["P_temkinli"]), yuzde(CY["P_temkinli"]),
-     f"beş stres testinin en kötüsü ({ME['en_zayif_senaryo']})"],
-    ["Akdağ'ın %65'i çözünme ise", yuzde(ME["P_akdag_cozunme"]), yuzde(CY["P_akdag_cozunme"]), "tanım sorusu (Bölüm 4.5)"],
-    ["Beklenen çözünme", f"%{ME['cozunme_ort']:.0f}", f"%{CY['cozunme_ort']:.0f}", "çözünmeyen kalıntıdan ölçülür"],
-    ["Tartılan kütle (SDS dahil)", f"%{ME['tartilan_ort']:.0f}", f"%{CY['tartilan_ort']:.0f}", "protein oranı ölçülmezse"],
-    ["Karbamilasyon / Akdağ", tr(ME["karb_akdag_orani"], 2), tr(CY["karb_akdag_orani"], 2), "1 = Akdağ tarifi"],
+     "aynı (+ diyalizde çöken sistin santrifüjle ayrılır)", "aynı (Akdağ 2026)", "Akdağ 2026; Trojanowska 2022"],
+    ["Beklenen verim (saf)", f"%{ME['verim_ort']:.0f} ({ME['verim_P10']:.0f}-{ME['verim_P90']:.0f})",
+     f"%{CY['verim_ort']:.0f} ({CY['verim_P10']:.0f}-{CY['verim_P90']:.0f})",
+     f"%{AK['verim_ort']:.0f} ({AK['verim_P10']:.0f}-{AK['verim_P90']:.0f})", "tek bir yeni parti; parantez: %80 aralık"],
+    ["P(verim ≥ %50)", yuzde(ME["P_hedef50"], 1), yuzde(CY["P_hedef50"], 1), yuzde(AK["P_hedef50"], 1), "hedef"],
+    ["P(verim ≥ %65)", yuzde(ME["P_65"]), yuzde(CY["P_65"]), yuzde(AK["P_65"]), "saf keratin olarak %65"],
+    ["Temkinli P(≥ %50)", yuzde(ME["P_temkinli"]), yuzde(CY["P_temkinli"]), yuzde(AK["P_temkinli"]),
+     f"yedi stres testinin en kötüsü (\"{ME['en_zayif_senaryo']}\", Bölüm 4.5)"],
+    ["Beklenen çözünme", f"%{ME['cozunme_ort']:.0f}", f"%{CY['cozunme_ort']:.0f}", f"%{AK['cozunme_ort']:.0f}",
+     "çözünmeyen kalıntıdan ölçülür"],
+    ["Tartılan kütle (SDS dahil)", f"%{ME['tartilan_ort']:.0f}", f"%{CY['tartilan_ort']:.0f}",
+     f"%{AK['tartilan_ort']:.0f} (bildirilen %65)", "protein oranı ölçülmezse tartıda görülen"],
+    ["Üre maruziyeti / Akdağ", tr(ME["karb_akdag_orani"], 2), tr(CY["karb_akdag_orani"], 2), "1,00",
+     "karbamilasyon için bağıl ölçü (Bölüm 3.3)"],
 ]
-h += [tablo(t1, [86, 132, 132, 143]),
-      P("Tablo 1. Önerilen iki koşul. Tahminler sizin laboratuvarınız içindir (laboratuvar sapması Akdağ 2026'dan "
-        "öğrenildi). %80 aralık: tek bir yeni ekstraksiyon partisinin %80 olasılıkla düşeceği aralık. Karbamilasyon "
-        "oranı, üreden siyanat oluşumunun Akdağ tarifine göre bağıl miktarıdır (Bölüm 3.2).", "alt_yazi")]
+h += [tablo(t1, [74, 104, 104, 92, 119]),
+      P("Tablo 1. Önerilen iki koşul ve şimdiki tarif. Tahminler sizin laboratuvarınız içindir (laboratuvar sapması "
+        "Akdağ 2026'dan öğrenildi). %80 aralık: tek bir yeni ekstraksiyon partisinin %80 olasılıkla düşeceği aralık. "
+        "Üre maruziyeti, üreden siyanat oluşumunun Akdağ tarifine göre bağıl miktarıdır (Bölüm 3.3).", "alt_yazi")]
 
 h += [P("2.1 Reçete", "h2"),
       P("Hacimler son hacme tamamlanarak hazırlanır: üre çözünürken hacmi belirgin artırır, bu yüzden önce üreyi ve "
@@ -233,62 +313,121 @@ t2 = [["Bileşen", "2-ME yolu, 10 g yün", "2-ME yolu, 50 g yün", "L-sistein yo
        f"L-sistein {tr(r10c['indirgen_g'], 2)} g", f"L-sistein {tr(5 * r10c['indirgen_g'])} g"],
       ["pH ayarı", "9,5-10 (gerekirse NaOH)", "9,5-10", "10,5 (NaOH)", "10,5 (NaOH)"]]
 h += [tablo(t2, [86, 102, 102, 102, 101]),
-      P("Tablo 2. Reçete. Akdağ 2026 aynı yün miktarı için (10 g) 300 mL çözelti, 90 g üre, 9,6 g SDS ve 9,6 g 2-ME "
-        "kullanıyordu. Önerilen 2-ME reçetesi yün başına aynı 2-ME'yi, ~%38 daha az SDS'yi ve üçte bir daha az "
-        "çözeltiyi kullanır.", "alt_yazi")]
+      P(f"Tablo 2. Reçete. Akdağ 2026 aynı yün miktarı için (10 g) 300 mL çözelti, 90 g üre, 9,6 g SDS ve 9,6 g 2-ME "
+        f"kullanıyordu. Önerilen 2-ME reçetesi yün başına aynı 2-ME'yi, ~%{100 * (1 - r10m['sds_g'] / 9.6):.0f} daha az "
+        f"SDS'yi, üçte bir daha az çözeltiyi ve yaklaşık aynı üreyi ({tr(r10m['ure_g'], 0)} g) kullanır: çözelti az "
+        f"olduğu için 8 M'lik çözelti bile toplamda Akdağ'ın 4,5 M'lik çözeltisi kadar üre içerir.", "alt_yazi")]
 
 h += [P("2.2 Model sonuçları: süre, sıcaklık ve indirgen", "h2"),
       sekil(BURA / "sekil1_sure_sicaklik.png"),
       P("Şekil 1. Saf keratin veriminin süreyle değişimi; her çizgi bir sıcaklık (koyu = sıcak). Kesikli bölümlerde "
-        "üre maruziyeti Akdağ tarifini aşar (öneri bölgesinin dışı). Boş işaretler literatür değerleridir ve bildirildiği "
-        "gibi çizildi: başka laboratuvarlarda, bazen başka koşul ve tanımla ölçüldüler; model onları bu farkları "
-        "hesaba katarak kullanır.", "alt_yazi"),
+        "üre maruziyeti Akdağ tarifini (4,5 M, 70 °C, 16 sa) aşar (öneri bölgesinin dışı). Sıcak eğriler erken yükselir "
+        "ama uzun ısıtmada düşer: kırılan zincirler diyalizde kaybolur. Boş işaretler literatür değerleridir ve "
+        "bildirildiği gibi çizildi: başka laboratuvarlarda, bazen başka koşul ve tanımla ölçüldüler; model onları bu "
+        "farkları hesaba katarak kullanır. Akdağ noktası tartılan tozdur (bağlı SDS dahil); saf keratin olarak modelin "
+        "tahmini ~%" + f"{AK['verim_ort']:.0f}" + ".", "alt_yazi"),
       sekil(BURA / "sekil2_sistein_sds.png"),
       P("Şekil 2. L-sistein dozu ve SDS. Verim ~2 mmol/g'dan sonra artmıyor; SDS'siz eğri ~25 puan aşağıda. Önerilen doz "
         "(3,3 mmol/g) doygunluğun iyice içinde kalır.", "alt_yazi"),
       sekil(BURA / "sekil3_karsilastirma.png"),
       P("Şekil 3. Bilinen tarifler ve önerilen koşullar, sizin laboratuvarınız için beklenen saf keratin verimi. "
-        "Mavi: önerilen. Kesikli çizgi: %50 hedefi.", "alt_yazi")]
+        "Mavi: önerilen. Kesikli çizgi: %50 hedefi. Laboratuvarınızın şimdiki tarifi (Akdağ, 16 sa) önerilenlerle "
+        "aynı düzeyde; aynı tarifin 48 ve 8 saatlik hâlleri daha düşük.", "alt_yazi")]
+
+
+def egri(m, T, t):
+    e = next(e for e in J["egriler"] if e["yontem"] == m and e["T_C"] == T)
+    return e["ort"][e["t"].index(float(t))]
 
 # ── 3. Neden bu değerler ─────────────────────────────────────────────────────
+import math as _m
+KD = PAR["kd70"]["sonsal_medyan"]
+BU = PAR["beta_u"]
+ESD_65 = next((r for r in J["ilk15"]["2ME"] if r["T_C"] == 65 and r["ure_M"] == 4.5 and r["esdeger"]), None)
 h += [P("3. Her parametre neden bu değerde", "h1"),
-      P("3.1 Sıcaklık ve süre: 65 °C, 24 sa", "h2"),
+      P(f"3.1 Sıcaklık ve süre: {ME['T_C']:.0f} °C, {ME['t_sa']:.0f} sa (ya da 70 °C, 16 sa)", "h2"),
       P(f"Çözünme hızı sıcaklıkla artar. Model, verinin desteğiyle, çözünmenin aktivasyon enerjisini ~"
-        f"{PAR['Ea']['sonsal_medyan']:.0f} kJ/mol buldu: 65 °C'de eğri ~20-24 sa'te düzleşir. Daha uzun süre verim "
-        f"getirmez (65 °C'de 48 sa: aynı düzey), yalnız üre bozunmasını ve zincir kırılmasını büyütür. 70 °C'de 24 sa "
-        f"aynı verimi verir ama üre bozunması 65 °C'nin ~2 katıdır. 75 °C'ye çıkmak süreyi kısaltır, ancak 16 sa'ten "
-        f"sonra Akdağ'ın üre maruziyetini aşar (Şekil 1'deki kesikli bölüm). 50 °C çok yavaştır (Ramya 2020: 12 sa'te "
-        f"%26)."),
-      P("3.2 Üre: 7-8 M ve karbamilasyon", "h2"),
-      P(f"Üre lifi şişirip indirgenin disülfit bağlarına ulaşmasını kolaylaştırır. Ama sıcak üre yavaşça siyanata "
-        f"bozunur; siyanat keratinin lizin aminlerine ve N-uçlarına bağlanır (karbamilasyon). Bu aminler metakrilasyonun "
-        f"hedefidir; bloke olanlar MAA ile tepkimeye giremez. 8 M ürede amin karbamilasyonu proteomik örnek "
-        f"hazırlığında bile gözlenmiş ve sıcaklıkla hızlandığı bildirilmiştir (PubMed kaydına göre Kollipara ve Zahedi "
-        f"2013). Üreden siyanat oluşumunun aktivasyon enerjisi ~119-136 kJ/mol'dür; bu, 5 °C'lik artışın bozunmayı "
-        f"~1,9 kat hızlandırması demektir. Model bu yüzden \"üre (M) × 70 °C'ye eşdeğer saat\" ölçüsünü kullanır ve "
-        f"öneri bölgesini Akdağ tarifinin değeriyle (4,5 M × 48 sa = 216) sınırlar: Akdağ'ın keratini KerMA'ya "
-        f"dönüştürülebildiğine göre, bu maruziyet en azından kabul edilebilir. Önerilen koşullar bunun "
-        f"%{100 * ME['karb_akdag_orani']:.0f}-{100 * CY['karb_akdag_orani']:.0f}'ındadır. Bu bir hesaptır, ölçüm değildir: "
-        f"ham keratinin serbest amin içeriği (TNBS) her partide ölçülmeli ve karşılaştırılmalı. Proteomikte amonyum içeren "
-        f"tamponların üredeki karbamilasyonu azalttığı gösterilmiştir (PubMed kaydına göre Sun ve ark. 2014); keratin "
-        f"ekstraksiyonunda sınanmadığı için öneriye eklenmedi."),
-      P("3.3 İndirgen miktarı", "h2"),
+        f"{PAR['Ea']['sonsal_medyan']:.0f} kJ/mol buldu: {ME['T_C']:.0f} °C'den 70 °C'ye çıkmak çözünmeyi "
+        f"~{tr(KAZANC_60_70)} kat hızlandırır. 70 °C'de yün ~16 sa'te çözünür; laboratuvarınızın gözlemi de bu "
+        f"(önerilen reçeteyle 70 °C, 16 sa: %{egri('2ME', 70, 16):.0f}). <b>Daha uzun ısıtma verim getirmez, "
+        f"kaybettirir:</b> kırılan zincirler diyalizde gider. Model bu kaybı 70 °C'de saatte ~%{tr(100 * KD)} olarak "
+        f"öğrendi; aynı reçeteyle 48 sa'te verim %{ek(n0(egri('2ME', 70, 48)), 'e')} iner. Bu yüzden makalede yazan 48 sa "
+        f"önerilmez. {ME['T_C']:.0f} °C'de aynı tavana ~{ME['t_sa']:.0f} sa'te ulaşılır "
+        f"(%{egri('2ME', ME['T_C'], ME['t_sa']):.0f}); bu sıcaklıkta üre bozunması 70 °C'nin ~%{ek(n0(100 * UREBOZ_60), 'i')} "
+        f"olduğundan, süre uzasa da toplam üre maruziyeti Akdağ tarifinin {tr(ME['karb_akdag_orani'], 2)} katına "
+        f"iner. 75 °C süreyi kısaltır, ama hem kayıp hem üre bozunması hızlanır (aynı reçeteyle 24 sa'te "
+        f"%{egri('2ME', 75, 24):.0f}). 50 °C çok yavaştır (Ramya 2020: 12 sa'te %26; model 24 sa'te "
+        f"%{egri('2ME', 50, 24):.0f})."),
+      P("3.2 Üre ne işe yarar?", "h2"),
+      P("Yünü bir arada tutan iki tür bağ vardır. <b>Disülfit köprüleri</b> (sistin, kovalent) zincirleri birbirine "
+        "kilitler; bunları indirgen (2-ME ya da L-sistein) keser. <b>Hidrojen bağları ve hidrofobik etkileşimler</b> "
+        "(kovalent olmayan) sarmalları ve zincirlerin sıkı paketini korur; bunları üre çözer. Üre disülfit bağlarını "
+        "kesmez. İkisi birlikte gerekir: yalnız üreyle yün pek çözünmez, çünkü S–S kilitleri durur; yalnız indirgenle "
+        "tepkime lifin yüzeyinde kalır ve kesilen zincirler topaklanır. 6-8 M üre üç iş görür:"),
+      madde("<b>Lifi şişirir, indirgene yol açar.</b> Hidrojen bağları kopunca sıkı paketli lif gevşer; su ve indirgen "
+            "lifin içindeki disülfitlere ulaşır. Modelde bu, çözünme hızının üre derişimine bağlı olmasıyla temsil "
+            "edilir: hız, (üre/8)<super>β</super> ile orantılıdır."),
+      madde("<b>Zincirleri açık ve çözünmüş tutar (denatüran).</b> Disülfitler kesilince zincirlerin su sevmeyen "
+            "bölgeleri açığa çıkar; üre olmasa zincirler birbirine yapışıp çöker. Üre hem protein omurgasıyla hidrojen "
+            "bağı kurar hem de su sevmeyen yan zincirleri sudan daha iyi sarar."),
+      madde("<b>Yeniden birleşmeyi zorlaştırır.</b> Zincirler ayrık kaldığı için serbest tiyoller (–SH) yeniden "
+            "disülfit kurmak üzere kolay buluşamaz. Asıl koruma yine indirgen fazlasından gelir."),
+      P("<b>SDS</b> bu işi tamamlar: zincirlere eksi yük verir, zincirler birbirini iter; diyalizde üre uzaklaşırken de "
+        "keratini çözeltide tutar (Bölüm 3.5). <b>Yüksek pH</b> ürenin işini kısmen görebilir, çünkü lifi kendisi "
+        "şişirir: Yalçın ve Top 2024'te Na<sub>2</sub>S ile (pH ~11) 8 M üre eklemek verimi artırmadı (%44 → %42); "
+        "Zhang 2022'de üresiz L-sistein pH 12'de %56 verdi. Ama pH 12-14 zincirleri parçalar (Demiray 2025: 6-8 kDa); "
+        "KerMA için uygun değil. Bu belgedeki pH 9,5-10,5 yollarında üre gereklidir."),
+      P(f"<b>Ne kadar üre?</b> Literatür çalışmalarının hemen hepsi 8 M kullandığı için önceki sürümde ürenin hıza "
+        f"etkisi (β) neredeyse yalnız varsayıma dayanıyordu. Laboratuvarınızın \"yün 4,5 M ürede, 70 °C'de 16 sa'te "
+        f"tamamen çözünüyor\" bilgisi bunu değiştirdi: β'nın %80 aralığı {tr(BU['oncul_P10'], 2)}-"
+        f"{ek(tr(BU['oncul_P90'], 2), 'den')} {tr(BU['sonsal_P10'], 2)}-{ek(tr(BU['sonsal_P90'], 2), 'e')} indi (medyan "
+        f"{tr(BU['sonsal_medyan'], 2)}). Yani derişim hızı sanıldığından az etkiliyor: 8 M, 4,5 M'den yalnız "
+        f"~{tr(URE_HIZ, 2)} kat hızlı çözer. Önerilen koşulda 8 M'nin seçilmesinin nedeni, {ME['T_C']:.0f} °C'de "
+        f"yavaşlayan çözünmeyi biraz telafi etmesidir."
+        + (f" 65 °C, 24 sa, 4,5 M üre de eşdeğer sonuç verir (%{ESD_65['verim_ort']:.0f}; üre maruziyeti "
+           f"{tr(ESD_65['karb_akdag_orani'], 2)}). Yalnız üre maruziyeti biraz daha yüksek olduğu için ikinci sıradadır."
+           if ESD_65 else "")),
+      P("<b>Pratik notlar.</b>"),
+      madde("Üre çözeltisini kullanacağınız gün taze hazırlayın: bekleyen ya da önceden ısıtılmış çözeltide siyanat "
+            "birikir."),
+      madde("Derişimi son hacme göre ayarlayın. 8 M için litrede ~480 g üre gerekir ve üre çözünürken hacmi belirgin "
+            "artırır (çözelti de soğur). Akdağ tarifindeki 270 g üre / 900 mL su, son hacimde ~4,1 M eder (suya göre "
+            "5,0 mol/kg); modelde ikisinin ortası, 4,5 M alındı."),
+      madde(f"Diyalizde üre uzaklaştıkça keratinin bir kısmı torbada çökebilir. Bu, modeldeki geri kazanım kaybının "
+            f"(q: çözünenin ~%{ek(n0(100 * (1 - PAR['q']['sonsal_medyan'])), 'i')} diyaliz ve liyofilizasyonda kaybolur) bir "
+            f"parçasıdır; 10-12 kDa zardan geçen küçük matris proteinleri de buna girer."),
+      P("3.3 Ürenin bedeli: karbamilasyon", "h2"),
+      P(f"Isıtılan üre yavaşça amonyum siyanata bozunur. Siyanat keratinin lizin aminlerine ve N-uçlarına bağlanır "
+        f"(karbamilasyon). Bu aminler metakrilasyonun hedefidir; bloke olanlar MAA ile tepkimeye giremez. Yünde lizin "
+        f"zaten azdır (amino asitlerin yaklaşık %3'ü), bu yüzden her kayıp önemlidir. 8 M ürede amin karbamilasyonu "
+        f"proteomik örnek hazırlığında bile gözlenmiş ve sıcaklıkla hızlandığı bildirilmiştir (PubMed kaydına göre "
+        f"Kollipara ve Zahedi 2013). Üreden siyanat oluşumunun aktivasyon enerjisi ~119-136 kJ/mol'dür: 5 °C'lik artış "
+        f"bozunmayı ~1,9 kat, 10 °C'lik artış ~3,8 kat hızlandırır."),
+      P(f"Model bu yüzden bir <b>üre maruziyeti</b> ölçüsü kullanır: üre (M) × süre (sa) × sıcaklık çarpanı (70 °C = 1). "
+        f"Öneri bölgesi laboratuvarınızın tarifiyle sınırlıdır: 4,5 M × 16 sa × 1 = {CI_AK:.0f}. Akdağ'ın keratini "
+        f"KerMA'ya dönüştürülebildiğine göre bu maruziyet en azından kabul edilebilir. Önerilen koşulların "
+        f"maruziyeti bunun {tr(ME['karb_akdag_orani'], 2)} katıdır; makalede yazan 48 sa ise {AK48['karb_akdag_orani']:.0f} katıdır. "
+        f"Bu bir hesaptır, ölçüm değildir: ham keratinin serbest amin içeriği (TNBS) her partide ölçülmeli ve "
+        f"karşılaştırılmalı (Bölüm 7). Proteomikte amonyum içeren tamponların üredeki karbamilasyonu azalttığı "
+        f"gösterilmiştir (PubMed kaydına göre Sun ve ark. 2014); keratin ekstraksiyonunda sınanmadığı için öneriye "
+        f"eklenmedi."),
+      P("3.4 İndirgen miktarı", "h2"),
       P(f"Yünde gram başına ~0,5 mmol disülfit bağı vardır. Model, eldeki verilerden indirgemenin ~2 mmol tiyol / g yün "
         f"civarında doyduğunu öğrendi (Trojanowska 2022'de yalnız 0,83 mmol/g sistein bile %56 verdi). Yine de "
         f"öneriler literatürde sınanmış dozların altına inmez: 2-ME için Akdağ'ın dozu (12 mmol/g), L-sistein için "
         f"Wang'ın dozu (3,3 mmol/g). Doz etkisi yalnız sistein verisinden öğrenildi. 2-ME'nin pKa'sı (9,6) sisteininkinden "
-        f"(8,3) yüksektir; pH 9,5'te 2-ME'nin ancak yarısı, pH 10'da ~%70'i etkin tiyolat hâlindedir."),
-      P("3.4 SDS: en büyük tek etki", "h2"),
+        f"(8,3) yüksektir; pH 9,5'te 2-ME'nin ancak yarısı, pH 10'da ~%70'i etkin tiyolat hâlindedir. Model iki "
+        f"indirgeni yalnız doz üzerinden ayırır; dozlar doygunlukta olduğu için iki yolun tahmini aynı çıkar."),
+      P("3.5 SDS: en büyük tek etki", "h2"),
       P(f"SDS çözünen keratini diyaliz sırasında çözeltide tutar, zincirlerin topaklanıp yeniden disülfit bağı kurmasını "
         f"engeller. Trojanowska 2022'de SDS verimi neredeyse iki katına çıkardı; model SDS'siz geri kazanımı "
         f"%{100 * PAR['s0']['sonsal_medyan']:.0f} olarak öğrendi. Bu yüzden Wang/Bedir tarifinin (SDS'siz) saf keratin "
-        f"verimi yalnız %{WG['verim_ort']:.0f} öngörülüyor; o makaledeki %72 çözünen yündür, saf verim değil. Elinizde "
-        f"yeterli keratin olmamasının bir nedeni bu olabilir (bir varsayım; laboratuvarın kullandığı tarif bilinmeli). "
-        f"SDS'nin bedeli: keratine bağlı SDS tartıya girer (model ~%{100 * PAR['f_sds']['sonsal_medyan']:.0f}, en çok "
-        f"~%{100 * PAR['f_sds']['sonsal_P90']:.0f} öngörüyor) ve hücre canlılığını etkileyebilir. Diyaliz uzun tutulmalı, "
-        f"protein oranı ölçülmeli. Doz (0,6 g / g yün, %3 a/h) Akdağ'ın derişimine (%3,2) yakındır; doz-yanıt "
+        f"verimi yalnız %{WG['verim_ort']:.0f} öngörülüyor; o makaledeki %72 çözünen yündür, saf verim değil. "
+        f"SDS'nin bedeli: keratine bağlı SDS tartıya girer (model: saf keratin kütlesine oranla ~%{100 * PAR['f_sds']['sonsal_medyan']:.0f}, "
+        f"en çok ~%{100 * PAR['f_sds']['sonsal_P90']:.0f}) ve hücre canlılığını etkileyebilir. Diyaliz uzun "
+        f"tutulmalı, protein oranı ölçülmeli. Doz (0,6 g / g yün, %3 a/h) Akdağ'ın derişimine (%3,2) yakındır; doz-yanıt "
         f"modellenmedi."),
-      P("3.5 pH, yün:çözelti oranı ve ön işlem", "h2"),
+      P("3.6 pH, yün:çözelti oranı ve ön işlem", "h2"),
       P("Tiyoller yalnız tiyolat (-S<super>−</super>) hâlinde disülfiti kırar; bu yüzden pH 9,5-10,5 seçildi. pH 11-12'nin üstünde "
         "peptit bağları da kırılmaya başlar (Demiray 2025: pH 12-14'te 6-8 kDa); amin karbamilasyonu da bazik ortamda "
         "hızlanır. 1:20 oranı yaygın kullanılır ve aynı indirgen/yün oranını daha az çözeltiyle sağlar. Yağı alınmamış "
@@ -299,7 +438,8 @@ h += [P("3. Her parametre neden bu değerde", "h1"),
 h += [P("4. Hangi modeli eğittik?", "h1"),
       P("4.1 Kısaca", "h2"),
       P("Bu bir sinir ağı değil. KerMA modelindeki gibi bir Gauss süreci regresyonu (GSR) da tek başına kullanılamadı: "
-        "iki yöntem için yalnız 6 literatür gözlemi var ve bunlar dört laboratuvardan geliyor. Bu kadar az veriyle "
+        "iki yöntem için yalnız 7 gözlem var (6'sı yayımlanmış, 1'i laboratuvarınızın yanıtı) ve bunlar dört "
+        "laboratuvardan geliyor. Bu kadar az veriyle "
         "serbest bir model ezber yapar. Bunun yerine <b>Bayesçi mekanistik model</b> eğitildi: kimyaya dayanan tek bir "
         "denklem ve onun 11 parametresi. Her parametre önce literatürden ve kimyadan gelen bir aralıkla başlar "
         "(<b>öncül</b>); veriler bu aralıkları daraltır (<b>sonsal</b>)."),
@@ -314,18 +454,19 @@ h += [P("4. Hangi modeli eğittik?", "h1"),
       madde("<b>SDS etkisi:</b> SDS yoksa s0 ile çarpılır."),
       Paragraph("<b>Öğrenme (adım adım).</b>", ParagraphStyle("kwn", parent=S["govde"], keepWithNext=1)),
       numara(1, "Öncüllerden 150.000 parametre seti çekilir."),
-      numara(2, "Her set, 6 gözlemi ne kadar iyi açıkladığına göre puanlanır (olabilirlik). Her laboratuvarın kendi "
+      numara(2, "Her set, 7 gözlemi ne kadar iyi açıkladığına göre puanlanır (olabilirlik). Her laboratuvarın kendi "
                 "sapması vardır ve bu sapma ayrı tutulur. Gözlemin türü (çözünme mi, kuru kütle mi; SDS tartıya giriyor "
-                "mu) hesaba katılır."),
+                "mu; bir sayı mı yoksa yalnız bir sınır mı) hesaba katılır."),
       numara(3, f"Puanlar üç turda uyarlanır (uyarlamalı önem örneklemesi); sonunda 4.000 akla yatkın set kalır. Etkin "
                 f"örnek sayısı {J['ess']:,.0f}.".replace(",", ".")),
       numara(4, "Her koşulun verimi 4.000 setle ayrı ayrı hesaplanır. Bundan ortalama, %80 aralık ve %50'yi geçme "
                 "olasılığı çıkar."),
-      numara(5, f"Sizin laboratuvarınızın sapması Akdağ 2026'dan öğrenilir: {tr(B['ort'])} ± {tr(B['sd'])} puan."),
-      numara(6, "Arama: yaklaşık 3.200 koşul (sıcaklık, süre, üre, indirgen, oran, SDS) taranır. Öneri bölgesi üç "
-                "koşulla sınırlıdır: T ≤ 75 °C, süre ≤ 24 sa, üre maruziyeti ≤ Akdağ. Beklenen verimi en iyiye 1 "
-                "puandan yakın koşullar eşdeğer sayılır; bunlardan karbamilasyonu en düşük, süresi en kısa ve reaktifi "
-                "en az olan seçilir."),
+      numara(5, f"Sizin laboratuvarınızın sapması Akdağ 2026'dan öğrenilir: {tr(B['ort'])} ± {tr(B['sd'])} puan "
+                f"(küçük: laboratuvarınız literatürün tahmin ettiği düzeyde çalışıyor)."),
+      numara(6, f"Arama: yaklaşık 3.600 koşul (sıcaklık, süre, üre, indirgen, oran, SDS) taranır. Öneri bölgesi dört "
+                f"koşulla sınırlıdır: T ≤ 75 °C, süre ≤ 24 sa, üre maruziyeti ≤ Akdağ tarifi ({CI_AK:.0f}), indirgen "
+                f"≥ sınanmış doz. Beklenen verimi en iyiye 1 puandan yakın koşullar eşdeğer sayılır; bunlardan üre "
+                f"maruziyeti en düşük, süresi en kısa ve reaktifi en az olan seçilir."),
       P("<b>Sizin verileriniz geldiğinde.</b> Aynı modele girerler. Sizin laboratuvarınızdan ve tanımı belli oldukları "
         "için laboratuvar sapmasını ve parametreleri doğrudan güncellerler. 4 satırdan sonra modelin açıklayamadığı "
         "kalan farkı bir GSR katmanı öğrenir. Sonraki deneyleri Bayesçi optimizasyon seçer (beklenen iyileşme). Bu, "
@@ -344,34 +485,81 @@ def g3(v):
 
 
 for k, d in PAR.items():
-    t3.append([k, anlam[k], f"{g3(d['oncul_medyan'])} [{g3(d['oncul_P10'])}-{g3(d['oncul_P90'])}]",
+    t3.append([{"rho0": "ρ0", "beta_u": "β", "sig_lab": "σ_lab", "f_sds": "f_SDS"}.get(k, k), anlam[k], f"{g3(d['oncul_medyan'])} [{g3(d['oncul_P10'])}-{g3(d['oncul_P90'])}]",
                f"{g3(d['sonsal_medyan'])} [{g3(d['sonsal_P10'])}-{g3(d['sonsal_P90'])}]",
                f"%{max(0, 100 * d['daralma']):.0f}"])
 h += [P("4.2 Veriler neyi öğretti, neyi öğretemedi", "h2"),
       tablo(t3, [50, 146, 108, 108, 81]),
       P("Tablo 3. Öncül ve sonsal. Daralma: %80 aralığın ne kadar küçüldüğü (%0 = veri bilgi vermedi). Veriler "
-        "indirgeme doygunluğunu, çözünme hızını, aktivasyon enerjisini ve SDS etkisini öğretti. Dmax, kayıp aktivasyon "
-        "enerjisi ve üre etkisi ise neredeyse yalnız öncüle dayanıyor; bunlar sizin deneylerinizle öğrenilecek. "
-        "Öncüllerin gerekçeleri sonuclar_keratin/rapor.md dosyasındadır.", "alt_yazi")]
+        "indirgeme doygunluğunu, çözünme hızını, aktivasyon enerjisini, SDS etkisini ve (laboratuvarınızın tam "
+        "çözünme bilgisiyle) üre etkisini kısmen öğretti. Dmax ile uzun ısıtmadaki kaybın hızı ve sıcaklık duyarlılığı "
+        "ise neredeyse yalnız öncüle dayanıyor; bunlar sizin deneylerinizle öğrenilecek.", "alt_yazi"),
+      P("<b>Parametrelerin anlamı ve öncüllerin gerekçesi.</b> Her parametre için: ne anlama geldiği, neden o "
+        "öncülle başladığı ve verinin ne söylediği.")]
+
+
+def pa(k, d=2):
+    p = PAR[k]
+    return f"{tr(p['oncul_medyan'], d)} → {tr(p['sonsal_medyan'], d)} [%80: {tr(p['sonsal_P10'], d)}-{tr(p['sonsal_P90'], d)}]"
+
+
+_kd = PAR["kd70"]["sonsal_medyan"]
+_fs = PAR["f_sds"]["sonsal_medyan"]
+h += [
+    madde(f"<b>Dmax, çözünebilen en büyük kesir</b> ({pa('Dmax')}). Yünün ~%95'i keratindir (Banasaz 2024), ama "
+          f"kütikül ve hücre zarı kısmı zor çözünür; çok güçlü yöntemler (DES, alt kritik su) bile %90-94 çözüyor "
+          f"(Okoro 2022, Verdnik 2021). Veri çok az bilgi verdi."),
+    madde(f"<b>q, diyaliz ve liyofilizasyon geri kazanımı</b> ({pa('q')}). Çözünen keratinin saflaştırmadan sağ çıkan "
+          f"kesri. Öncül Zhang 2022'den: verim / çözünme = 56 / 67,8 = 0,83. Kayıplar: 10-12 kDa zardan geçen küçük "
+          f"proteinler, diyalizde çöken keratin, santrifüj artıkları."),
+    madde(f"<b>s0, SDS'siz geri kazanım çarpanı</b> ({pa('s0')}). SDS yoksa verim bu sayıyla çarpılır. Öncül "
+          f"Trojanowska 2022'den: SDS verimi \"neredeyse iki katına\" çıkardı."),
+    madde(f"<b>ρ0, indirgeme doygunluk ölçeği</b> ({pa('rho0')}). Tiyol / disülfit oranı bunun ~3 katına çıkınca "
+          f"indirgeme %95 tamamlanır. Öncül 2: tiyol-disülfit değişimi en az 2:1 ister. Veri bunu en çok daraltan "
+          f"parametredir: indirgeme ~2 mmol tiyol / g yünde doyuyor."),
+    madde(f"<b>k70, çözünme hızı</b> (70 °C, 8 M üre; 1/sa; {pa('k70')}). 1/k70 saatte çözünebilir kısmın ~%63'ü "
+          f"çözünür. Öncül 0,2 (~5 sa). Veriden sonra ~{1 / PAR['k70']['sonsal_medyan']:.0f} sa."),
+    madde(f"<b>Ea, çözünmenin aktivasyon enerjisi</b> (kJ/mol; {pa('Ea', 0)}). Sıcaklık duyarlılığı. Öncül 70 ± 25: "
+          f"yünün DTT ile indirgenmesinde difüzyon denetiminde ~56, kimyasal denetimde ~105 kJ/mol ölçülmüş. "
+          f"Sonsal: 60 °C'den 70 °C'ye çıkmak çözünmeyi ~{tr(KAZANC_60_70)} kat hızlandırır."),
+    madde(f"<b>β, üre derişiminin etkisi</b> ({pa('beta_u')}). Hız, (üre/8)<super>β</super> ile orantılıdır. Öncül geniş tutuldu "
+          f"(0,8 ± 0,5, 0'ın altı yok): Yalçın ve Top 2024'te Na<sub>2</sub>S ile üre etkisizdi. Laboratuvarınızın "
+          f"tam çözünme bilgisi β'yı küçülttü (Bölüm 3.2)."),
+    madde(f"<b>kd70, uzun ısıtmada kayıp hızı</b> (70 °C, 1/sa; {pa('kd70', 4)}). Zincirlerin kırılıp diyalizde "
+          f"kaybolma hızı. Öncül 0,003 (48 sa'te ~%13 kayıp). Sonsal: 70 °C'de 16 sa'te ~%{100 * (1 - _m.exp(-_kd * 16)):.0f}, "
+          f"48 sa'te ~%{100 * (1 - _m.exp(-_kd * 48)):.0f} kayıp. Veri az bilgi verdi."),
+    madde(f"<b>Ea_d, kaybın aktivasyon enerjisi</b> (kJ/mol; {pa('Ea_d', 0)}). Öncül 100 ± 20 (peptit bağı "
+          f"hidrolizi düzeyi). Veri bilgi vermedi."),
+    madde(f"<b>f_SDS, tartıdaki bağlı SDS</b> ({pa('f_sds')}). Tartılan toz = saf keratin × (1 + f_SDS). Denatüre "
+          f"proteinler gram başına 1,4 g'a kadar SDS bağlar (Reynolds ve Tanford 1970); diyaliz serbest SDS'yi alır, "
+          f"bağlıyı tam alamaz. Sonsal: tartılan tozun ~%{ek(n0(100 * _fs / (1 + _fs)), 'i')} SDS."),
+    madde(f"<b>σ_lab, laboratuvarlar arası fark</b> (puan; {pa('sig_lab', 1)}). Aynı koşulda bile laboratuvarlar ve "
+          f"yünler arasında beklenen tipik fark. Sizin laboratuvarınızın kendi farkı (b_MAR) bundan ayrı öğrenilir: "
+          f"{tr(B['ort'])} ± {tr(B['sd'])} puan."),
+]
 
 lit = {r["kod"]: r for r in J["literatur"]}
 t4 = [["Kod", "Kaynak", "Yöntem ve koşul", "Ölçülen", "Okuma"]]
-for kod in ["E01", "E02", "E03", "E04", "E05", "E07"]:
+for kod in ["E01", "E01b", "E02", "E03", "E04", "E05", "E07"]:
     r = lit[kod]
     yontem = "üre + SDS + 2-ME" if r["yontem"] == "2ME" else "üre + L-sistein"
     sds = "SDS'li" if float(r["sds"] or 0) > 0 else "SDS'siz"
     kosul = (f"{yontem}, {sds}; {tr(float(r['ure_M']), 1)} M üre, indirgen {tr(float(r['indirgen_mmol_g']), 1)} mmol/g; "
              f"{float(r['T_C']):.0f} °C, {float(r['t_sa']):g} sa")
-    olc = {"kuru_bilinmeyen_tanim": "verim (tanım yazmıyor)", "kuru": "kuru kütle", "cozunme": "çözünme",
+    olc = {"kuru": "kuru kütle", "cozunme": "çözünme", "cozunme_alt": "çözünme, alt sınır",
            "ust_sinir": "üst sınır"}[r["olcum"]]
-    deger = (f"&lt; %{float(r['deger_yuzde']):.0f}" if r["olcum"] == "ust_sinir" else f"%{tr(float(r['deger_yuzde']))}")
+    deger = {"ust_sinir": f"&lt; %{float(r['deger_yuzde']):.0f}", "cozunme_alt": f"≥ %{float(r['deger_yuzde']):.0f}"}.get(
+        r["olcum"], f"%{tr(float(r['deger_yuzde']))}")
     t4.append([kod, r["kaynak"], kosul, f"{deger} · {olc}", r["okuma"]])
 h += [P("4.3 Eğitim verisi", "h2"),
       tablo(t4, [26, 100, 190, 92, 85]),
-      P("Tablo 4. Modele giren altı gözlem. Trojanowska 2022'nin üç gözlemi aynı laboratuvardandır ve sapmayı paylaşır. "
-        "E03'ün değeri şekil okunamadığı için metindeki \"neredeyse iki katı\" ifadesinden alındı (SD 5). E04 bir üst "
-        "sınırdır: metne göre en yüksek verim sülfitolizdeydi (%63). Akdağ 2026'nın SD'si (6,7 puan) tanım "
-        "belirsizliğini de içerir.", "alt_yazi")]
+      P("Tablo 4. Modele giren yedi gözlem. E01'in tanımı ve süresi laboratuvarın 7 Aralık 2026 yanıtından: kuru toz ÷ "
+        "yıkanmış kuru yün, overnight (~16 sa; makalede 48 sa yazıyor, bu bir stres testidir). E01b, laboratuvarın "
+        "\"yün tamamen çözünüyor\" bilgisidir: gözle görülen tam çözünme, kütikül kalıntısı santrifüjde ayrıldığı için "
+        "\"çözünen yün ≥ %85\" alt sınırı olarak girdi (yumuşak sınır, SD 5). Trojanowska 2022'nin üç gözlemi aynı "
+        "laboratuvardandır ve sapmayı paylaşır. E03'ün değeri şekil okunamadığı için metindeki \"neredeyse iki katı\" "
+        "ifadesinden alındı (SD 5). E04 bir üst sınırdır: metne göre en yüksek verim sülfitolizdeydi (%63).",
+        "alt_yazi")]
 t5 = [["Kaynak", "Sonuç", "Neden modelde değil"]]
 for kod in ["E06", "E08", "E09", "E10", "E11", "E12", "E13", "E14", "E15", "E16", "E17", "E18"]:
     r = lit[kod]
@@ -389,24 +577,28 @@ for r in J["loo"]:
 h += [P("4.4 Doğrulama: birini dışarıda bırak", "h2"),
       P("Her gözlem sırayla dışarıda bırakıldı; model geri kalanlarla yeniden eğitilip o gözlemi tahmin etti."),
       tablo(t6, [26, 112, 50, 100, 60, 40, 105]),
-      P("Tablo 6. Beş gözlemin beşi de %90 aralıkta. Dördünde gözlenen değer tahminden yüksek (z &gt; 0): model hafifçe "
-        "kötümser olabilir. Aralıklar geniş, çünkü her gözlem başka bir laboratuvardan geliyor ve dışarıda "
-        "bırakıldığında o laboratuvarın sapması bilinmiyor.", "alt_yazi")]
+      P(f"Tablo 6. {sum(r['aralikta'] for r in J['loo'])} / {len(J['loo'])} gözlem %90 aralıkta. Sapmaların yönü karışık "
+        f"({sum(r['z'] > 0 for r in J['loo'])} gözlem tahminden yüksek, {sum(r['z'] < 0 for r in J['loo'])} gözlem düşük): "
+        f"sistematik bir eğilim görünmüyor. Aralıklar geniş, çünkü her gözlem başka bir laboratuvardan geliyor ve "
+        f"dışarıda bırakıldığında o laboratuvarın sapması bilinmiyor. Sınır gözlemleri (E01b, E04) sayı olmadığı için "
+        f"bu testte yok.", "alt_yazi")]
 
-senaryolar = ["Yamauchi dahil", "Akdağ yok", "SDS fazlası yüksek", "yavaş çözünme", "kayıp ×3", "Akdağ çözünme"]
+senaryolar = ["Yamauchi dahil", "Akdağ 48 sa", "Tam çözünme bilgisi yok", "Akdağ yok", "SDS fazlası yüksek",
+              "yavaş çözünme", "kayıp ×3"]
 acik = {s["senaryo"]: s["aciklama"] for s in STRES}
-t7 = [["Senaryo", "Ne değişiyor", "2-ME", "L-sistein", "Akdağ tarifi"]]
+t7 = [["Senaryo", "Ne değişiyor", "2-ME", "L-sistein", "Akdağ tarifi (16 sa)"]]
 t7.append(["Temel model", "", yuzde(ME["P_hedef50"]), yuzde(CY["P_hedef50"]), yuzde(AK["P_hedef50"])])
 for s in senaryolar:
     t7.append([s, acik[s], yuzde(stres_P(s, ME["ad"])), yuzde(stres_P(s, CY["ad"])), yuzde(stres_P(s, AK["ad"]))])
 h += [P("4.5 Stres testleri", "h2"),
-      P("Bilinmeyenlerde temkinli olmak için model altı senaryoda yeniden eğitildi. Tablo 7, her senaryoda %50'yi geçme "
-        "olasılığını gösterir. Temkinli güven, ilk beş senaryonun en düşüğüdür."),
+      P("Bilinmeyenlerde temkinli olmak için model yedi senaryoda yeniden eğitildi. Tablo 7, her senaryoda %50'yi geçme "
+        "olasılığını gösterir. Temkinli güven, hepsinin en düşüğüdür."),
       tablo(t7, [80, 248, 55, 55, 55]),
-      P("Tablo 7. Stres testleri. Son satır ayrı tutuldu, çünkü bir tanım sorusudur ve laboratuvara sorularak hemen "
-        "kapatılabilir. Akdağ 2026'nın %65'i çözünen yün yüzdesiyse sizin laboratuvarınızın sapması negatif olur ve "
-        f"beklenen verim ~%{ME['verim_akdag_cozunme']:.0f}'ya iner. Bu durumda bile önerilen koşullar bilinen "
-        "tariflerin en iyisi kalır.", "alt_yazi")]
+      P(f"Tablo 7. Stres testleri. Önceki sürümdeki \"Akdağ'ın %65'i çözünme yüzdesi olabilir\" senaryosu "
+        f"laboratuvarın yanıtıyla kapandı ve çıkarıldı (o senaryoda olasılık ~%40'a düşüyordu). En zayıf senaryo "
+        f"\"{ME['en_zayif_senaryo']}\": laboratuvarınızın iki bilgisi hiç kullanılmasa bile önerilen koşulların "
+        f"olasılığı {yuzde(ME['P_temkinli'])}. Laboratuvarınızın verileri en değerli bilgidir; ilk taramayla (Bölüm 7) "
+        f"bu fark kapanır.", "alt_yazi")]
 
 # ── 5. Tek parti ─────────────────────────────────────────────────────────────
 t8 = [["Kalem", "Hesap", "Miktar"],
@@ -417,11 +609,15 @@ t8 = [["Kalem", "Hesap", "Miktar"],
       ["Toplam keratin", "", f"<b>{TOPLAM} g</b>"],
       ["Yıkanmış kuru yün", f"toplam ÷ kötümser verim (%{P10:.0f}, %80 aralığın alt ucu)", f"<b>~{YUN_YUVARLAK} g</b>"],
       ["Çözelti (1:20)", "", f"{tr(V_L)} L"],
-      ["2-ME yolu reaktifleri", "7 M üre; 0,6 M 2-ME; SDS 0,6 g/g",
-       f"üre {tr(V_L * 7 * 60.06 / 1000, 2)} kg; 2-ME {V_L * 0.6 * 78.13:.0f} g ({V_L * 0.6 * 78.13 / 1.114:.0f} mL); "
+      ["2-ME yolu reaktifleri", f"{g(ME['ure_M'])} M üre; {g(ME['indirgen_M'])} M 2-ME; SDS 0,6 g/g",
+       f"üre {tr(V_L * ME['ure_M'] * 60.06 / 1000, 2)} kg; 2-ME {V_L * ME['indirgen_M'] * 78.13:.0f} g "
+       f"({V_L * ME['indirgen_M'] * 78.13 / 1.114:.0f} mL); SDS {0.6 * YUN_YUVARLAK:.0f} g"],
+      ["L-sistein yolu reaktifleri", f"{g(CY['ure_M'])} M üre; {g(CY['indirgen_M'])} M L-sistein; SDS 0,6 g/g",
+       f"üre {tr(V_L * CY['ure_M'] * 60.06 / 1000, 2)} kg; L-sistein {V_L * CY['indirgen_M'] * 121.16:.0f} g; "
        f"SDS {0.6 * YUN_YUVARLAK:.0f} g"],
-      ["L-sistein yolu reaktifleri", "8 M üre; 0,165 M L-sistein; SDS 0,6 g/g",
-       f"üre {tr(V_L * 8 * 60.06 / 1000, 2)} kg; L-sistein {V_L * 0.165 * 121.16:.0f} g; SDS {0.6 * YUN_YUVARLAK:.0f} g"]]
+      ["Akdağ tarifiyle yapılırsa", "4,5 M üre; 0,41 M 2-ME; SDS 0,96 g/g; 1:30, 70 °C, 16 sa",
+       f"çözelti {tr(YUN_YUVARLAK * 30 / 1000)} L; üre {tr(YUN_YUVARLAK * 9 / 1000, 2)} kg; "
+       f"2-ME {0.96 * YUN_YUVARLAK:.0f} g; SDS {0.96 * YUN_YUVARLAK:.0f} g"]]
 h += [P("5. Tek keratin partisi: ne kadar, nasıl", "h1"),
       tablo(t8, [110, 250, 133]),
       P("Tablo 8. Keratin ihtiyacı. Yalnız ilk tur yapılacaksa 60 g keratin (~115 g yün) yeter; ama sonraki turlar başka "
@@ -451,8 +647,9 @@ h += [P("6. Yünden liyofilize keratine protokol", "h1"),
       numara(4, "<b>Çözelti:</b> Üreyi ve SDS'yi suyun bir kısmında çözün (üre çözünürken soğutur; hafif ısıtın), son "
                 "hacme tamamlayın. L-sistein yolunda L-sisteini ekleyip pH'ı NaOH ile 10,5'e getirin. 2-ME yolunda "
                 "2-ME'yi çeker ocakta en son ekleyin, pH'ı 9,5-10'a getirin. Başlangıç pH'ını kaydedin."),
-      numara(5, "<b>Ekstraksiyon:</b> Yünü çözeltiye ekleyin (1 g : 20 mL). Kapalı kapta, 65 °C'de, sürekli karıştırarak "
-                "24 sa bekletin. Bitiş pH'ını kaydedin."),
+      numara(5, f"<b>Ekstraksiyon:</b> Yünü çözeltiye ekleyin (1 g : {ME['flotte_mL_g']:.0f} mL). Kapalı kapta, "
+                f"{ME['T_C']:.0f} °C'de, sürekli karıştırarak {ME['t_sa']:.0f} sa bekletin (Akdağ tarifinde 70 °C, "
+                f"~16 sa). Süreyi uzatmayın: uzun ısıtmada verim düşer. Bitiş pH'ını kaydedin."),
       numara(6, "<b>Ayırma:</b> Tülbent ya da tel elekle (~40 mesh) süzün. Kalan yünü yıkayıp kurutun ve tartın "
                 "(çözünme yüzdesi). Süzüntüyü 8000 rpm'de 15 dk, 4 °C'de santrifüjleyin (Akdağ 2026); üst fazı alın."),
       numara(7, "<b>Diyaliz:</b> 10-12 kDa zarla, en az 50 kat hacimde deiyonize suya karşı, en az 3 gün; ilk gün suyu sık "
@@ -474,11 +671,11 @@ h += [P("6. Yünden liyofilize keratine protokol", "h1"),
 # ── 7. Laboratuvar planı ve optimizasyon ─────────────────────────────────────
 t9 = [["Kod", "Koşul", "Neden", "Model tahmini", "P(≥ %50)"]]
 for kod, r, neden in [
-        ("T1", AK, "Referans: laboratuvar sapmasını ve %65'in tanımını netleştirir"),
+        ("T1", AK, "Laboratuvarınızın şimdiki tarifi: tekrarlanabilirliği ve laboratuvar sapmasını ölçer"),
         ("T2", ME, "Önerilen 2-ME koşulu"),
         ("T3", CY, "Önerilen L-sistein koşulu"),
         ("T4", CY0, "SDS etkisini sınar (modelin en büyük iddiası); SDS'siz ürün hücre uyumu için cazip"),
-        ("T5", ST, "Kinetiği sınar: 12 sa yetiyorsa üretim kısalır")]:
+        ("T5", ST, "Kinetiği sınar: T1'le yalnız süre farklı. 8 sa yetiyorsa üretim ve üre maruziyeti yarıya iner")]:
     kosul = (f"{'2-ME' if r['yontem'] == '2ME' else 'L-sistein'} {tr(r['indirgen_M'], 3 if r['indirgen_M'] < 0.2 else 2)} M; "
              f"{tr(r['ure_M'], 1)} M üre; 1:{r['flotte_mL_g']:.0f}; {'SDS' if r['sds'] else 'SDS yok'}; "
              f"{r['T_C']:.0f} °C, {r['t_sa']:g} sa")
@@ -490,9 +687,10 @@ h += [P("7. Laboratuvar planı ve Bayesçi optimizasyon", "h1"),
         "ekstraksiyon, ~20 g yün). Bu tur hem önerileri sınar hem de modelin en zayıf yerlerini (laboratuvar sapması, "
         "SDS etkisi, kinetik) ölçer."),
       tablo(t9, [24, 170, 165, 80, 54]),
-      P("Tablo 9. İlk tarama. Model tahminleri, tek partinin %80 aralığıyla. T1 ile T2/T3'ün serbest amin içeriklerini de "
-        "karşılaştırın: model, 24 sa'lik koşullarda karbamilasyonun Akdağ tarifinin yarısından az olduğunu öngörüyor.",
-        "alt_yazi"),
+      P(f"Tablo 9. İlk tarama. Model tahminleri, tek partinin %80 aralığıyla. T1, T2 ve T3'ün serbest amin "
+        f"içeriklerini (TNBS) de karşılaştırın: model, T2/T3'te üre maruziyetinin T1'in "
+        f"{tr(ME['karb_akdag_orani'], 2)} katı, T5'te {tr(ST['karb_akdag_orani'], 2)} katı olduğunu hesaplıyor. "
+        f"Bu fark ölçülebilir bir amin farkına dönüşüyor mu, tarama bunu gösterecek.", "alt_yazi"),
       P("7.2 Kayıt ve modelin güncellenmesi", "h2"),
       P("Her ekstraksiyon bir satır olarak kendi_veri/keratin_ekstraksiyon_kayit.csv dosyasına yazılır (şablon: "
         "keratin_ekstraksiyon_sablon.csv). Sütunlar: kod, tarih, yöntem (2-ME yolu için 2ME, L-sistein yolu için LCYS yazın), yıkanmış kuru yün (g), üre (M), "
@@ -503,10 +701,12 @@ h += [P("7. Laboratuvar planı ve Bayesçi optimizasyon", "h1"),
       P("Şekil 4. Optimizasyon döngüsü. Kendi verileriniz modelin laboratuvar sapmasını ve parametrelerini günceller; "
         "4 satırdan sonra bir GSR katmanı eklenir; sonraki koşulları beklenen iyileşme seçer.", "alt_yazi"),
       P("7.3 Karar kuralları", "h2"),
-      madde("T2 ya da T3 iki tekrarda da %50'yi geçerse ve SDS-PAGE'de 40-60 kDa bantları korunuyorsa, büyük parti o "
-            "koşulla üretilir. İkisi de geçerse, serbest amin içeriği yüksek olan seçilir. Amin içerikleri de "
-            "yakınsa 2-ME yolu seçilir, çünkü KerMA için önerilen beş MAA koşulu Akdağ'ın 2-ME keratinine göre "
-            "hesaplandı."),
+      madde("T1, T2 ve T3'ten iki tekrarda da %50'yi geçen ve SDS-PAGE'de 40-60 kDa bantlarını koruyanlar aday olur. "
+            "Adaylardan serbest amin içeriği en yüksek olan seçilir."),
+      madde("Amin içerikleri yakınsa (fark %10'dan az), <b>T1 (şimdiki tarif) seçilir</b>: kanıtlanmış tariftir, 16 sa "
+            "ile en kısa olanıdır ve KerMA için önerilen beş MAA koşulu Akdağ'ın 2-ME keratinine göre hesaplandı. "
+            "T2/T3'ün üstünlüğü yalnız amin içeriği belirgin yüksekse gerçektir."),
+      madde("T5 (8 sa) da %50'yi geçer ve amin içeriği T1'den yüksekse, büyük parti 8 saatle üretilebilir."),
       madde("T4 (SDS'siz) %50'yi geçerse model yanılmış demektir: SDS'siz yol hem daha saf hem hücreler için daha "
             "güvenli olduğundan ciddiyetle değerlendirilmeli."),
       madde("Hiçbiri %50'yi geçmezse modeli sonuçlarla güncelleyin ve yeni önerileri deneyin (ikinci tur). Bu durumda "
@@ -516,14 +716,19 @@ h += [P("7. Laboratuvar planı ve Bayesçi optimizasyon", "h1"),
 
 # ── 8. Sınırlılıklar ─────────────────────────────────────────────────────────
 h += [P("8. Sınırlılıklar", "h1"),
-      madde("<b>Az veri.</b> Model 6 literatür gözlemine dayanıyor ve bunlar dört laboratuvardan geliyor. Sizin "
-            "laboratuvarınızdan tek nokta var (Akdağ 2026) ve onun verim tanımı bilinmiyor."),
+      madde("<b>Az veri.</b> Model 7 gözleme dayanıyor ve bunlar dört laboratuvardan geliyor. Sizin laboratuvarınızdan "
+            "tek verim noktası (Akdağ 2026, %65) ve bir çözünme bilgisi var; tanımları laboratuvarın yanıtıyla "
+            "netleşti."),
+      madde("<b>Süre çelişkisi.</b> Makalede 48 sa, laboratuvarın yanıtında overnight (~16 sa) yazıyor. Model "
+            "laboratuvarın yanıtını kullanıyor; \"overnight\" 14-18 sa arası olabilir. 48 sa bir stres testi olarak "
+            "hesaplandı (Tablo 7). İlk taramada süreleri saatiyle kaydedin."),
       madde("<b>Tanım farkları.</b> Kaynaklar verimi farklı ölçüyor. Wang 2016 çözünme bildiriyor; SDS'li gravimetrik "
             "ölçümler bağlı SDS'yi de tartıyor. Model bunları ayrı terimlerle karşılıyor, ama terimlerin değerleri "
             "kısmen öncüle dayanıyor."),
-      madde("<b>Veriden değil öncülden gelenler.</b> Dmax, uzun ısıtmadaki kaybın sıcaklık duyarlılığı ve üre derişiminin "
-            "etkisi büyük ölçüde öncüle dayanıyor. 65 °C ile 70 °C arasındaki tercih verimden değil, üre bozunmasından "
-            "geliyor."),
+      madde("<b>Veriden değil öncülden gelenler.</b> Dmax, uzun ısıtmadaki kaybın hızı ve sıcaklık duyarlılığı büyük "
+            "ölçüde öncüle dayanıyor; üre derişiminin etkisi kısmen öğrenildi. Önerilen koşul ile Akdağ tarifi "
+            "arasındaki tercih verimden değil, üre maruziyetinden geliyor; bunun pratikte önemli olup olmadığını "
+            "serbest amin ölçümü gösterecek."),
       madde("<b>Modellenmeyen değişkenler.</b> Yün ırkı ve lif çapı, yıkama kalitesi, karıştırma hızı, pH (yönteme göre "
             "sabit), SDS dozu (yalnız var/yok), diyaliz zarı ve süresi, hava ile oksidasyon."),
       madde("<b>Karbamilasyon bir hesap.</b> Ölçülen bir değer değil; serbest amin ölçümüyle doğrulanmalı."),
@@ -539,14 +744,19 @@ sozluk = [
     ("Yün:çözelti oranı (1:20)", "1 g yün için 20 mL çözelti"),
     ("İndirgen", "disülfit (S–S) bağlarını kıran tiyol: 2-merkaptoetanol (2-ME) ya da L-sistein"),
     ("Tiyolat", "tiyolün (-SH) proton vermiş, etkin hâli (-S<super>−</super>); bazik pH gerekir"),
-    ("Karbamilasyon", "üreden oluşan siyanatın aminlere bağlanması; metakrilasyonun hedefi olan aminleri bloke eder"),
+    ("Denatüran (kaotrop)", "üre gibi, proteinin kovalent olmayan bağlarını (hidrojen bağı, hidrofobik etkileşim) "
+                            "çözerek zincirleri açan madde; kovalent disülfit bağlarını kesmez"),
+    ("Disülfit köprüsü", "iki sistein arasındaki S–S bağı; keratin zincirlerini birbirine kilitler"),
+    ("Siyanat", "ısıtılan ürenin yavaşça bozunmasıyla oluşan iyon (OCN<super>−</super>); karbamilasyonun nedeni"),
+    ("Karbamilasyon", "siyanatın aminlere bağlanması; metakrilasyonun hedefi olan aminleri bloke eder"),
+    ("Üre maruziyeti", "üre (M) × süre (sa) × sıcaklık çarpanı (70 °C = 1); Akdağ tarifi = " + f"{CI_AK:.0f}"),
     ("Öncül / sonsal", "bir parametre için veriden önceki ve sonraki olası değerler aralığı"),
     ("Olabilirlik", "bir parametre setinin gözlenen verileri ne kadar iyi açıkladığının ölçüsü"),
     ("Önem örneklemesi", "çok sayıda parametre setini olabilirliğe göre ağırlıklandırıp yeniden örnekleme"),
     ("Laboratuvar sapması", "bir laboratuvarın (ve yününün) bütün koşullarda ortak, sabit farkı (puan)"),
     ("%80 aralık", "tek bir yeni partinin %80 olasılıkla düşeceği verim aralığı"),
     ("P(≥ %50)", "tek bir yeni partinin %50 verimi geçme olasılığı"),
-    ("Temkinli güven", "beş stres testinde bulunan en düşük P(≥ %50)"),
+    ("Temkinli güven", "yedi stres testinde bulunan en düşük P(≥ %50)"),
     ("GSR", "Gauss süreci regresyonu: verideki, modelin açıklayamadığı kalan farkı öğrenen esnek model"),
     ("Bayesçi optimizasyon", "model güncellendikçe en çok bilgi ya da iyileşme getirecek deneyi seçen döngü"),
     ("Beklenen iyileşme", "bir koşulun şimdiye kadarki en iyi verimi ortalama ne kadar aşacağı"),

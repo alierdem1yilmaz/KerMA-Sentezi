@@ -46,7 +46,9 @@ R_KJ = 8.314e-3            # kJ / (mol·K)
 T_REF = 343.15             # 70 °C
 SS_MMOL_G = 0.50           # yünde disülfit: ~%11-13 sistin → ~0,5 mmol S–S / g yıkanmış kuru yün
 EA_URE = 127.0             # kJ/mol, üre → amonyum siyanat (28,4-32,4 kcal/mol; PMC2995377)
-URE_AKDAG, T_AKDAG, t_AKDAG = 4.5, 70.0, 48.0
+# Akdağ süresi: makalede 48 sa yazıyor; laboratuvar (7 Aralık 2026) %65'in overnight (~16 sa) ekstraksiyonla
+# alındığını, yünün bu sürede tamamen çözündüğünü bildirdi. Modelde 16 sa kullanılır; 48 sa bir stres testidir.
+URE_AKDAG, T_AKDAG, t_AKDAG = 4.5, 70.0, 16.0
 HEDEF = 50.0               # % saf kuru keratin / yıkanmış kuru yün
 KOSU_SD = 3.0              # aynı laboratuvarda bağımsız tekrarlar arası SD (puan)
 T_UST = 75.0               # 2-ME uçuculuğu, üre bozunması ve zincir kopması nedeniyle üst sınır
@@ -64,8 +66,9 @@ ONCUL = {
     "k70":   ("lognormal", (0.20, 0.8),    "70 °C ve 8 M ürede çözünme hızı (1/sa); medyan 0,2 → %63 çözünme ~5 sa."),
     "Ea":    ("truncnorm", (70.0, 25.0, 20.0, 150.0), "Çözünmenin aktivasyon enerjisi (kJ/mol). Yünün DTT ile indirgenmesi: "
                                          "difüzyon denetimli ~56, kimyasal denetimli ~105 kJ/mol (arama özeti)."),
-    "beta_u": ("normal", (0.8, 0.5),       "Üre derişiminin hıza etkisi, k ∝ (üre/8)^β. Üre lifi şişirir; Na2S ile etkisiz "
-                                         "bulunmuş (Yalçın ve Top 2024), bu yüzden geniş tutuldu."),
+    "beta_u": ("truncnorm", (0.8, 0.5, 0.0, 2.5), "Üre derişiminin hıza etkisi, k ∝ (üre/8)^β. Üre lifi şişirir; Na2S "
+                                         "ile etkisiz bulunmuş (Yalçın ve Top 2024), bu yüzden geniş tutuldu. β ≥ 0: daha çok "
+                                         "üre çözünmeyi yavaşlatmaz."),
     "kd70":  ("lognormal", (0.003, 1.0),   "Uzun ısıtmada geri kazanılabilir keratin kaybı (1/sa); medyan 0,003 → 48 sa'te ~%13."),
     "Ea_d":  ("truncnorm", (100.0, 20.0, 50.0, 160.0), "Kayıp hızının aktivasyon enerjisi (peptit hidrolizi tipi)."),
     "f_sds": ("gamma_ort_sd", (0.10, 0.08), "Keratine bağlı kalan SDS'nin tartıya katkısı (kesir). Denatüre proteinler 1,4 g/g'a "
@@ -76,10 +79,11 @@ ONCUL = {
 # Stres testleri: (değişiklik, açıklama)
 STRES = {
     "Yamauchi dahil":       ({"veri_ekle": ["E06"]}, "Çelişkili Yamauchi 1996 değeri (%47,5 ± 12) eğitime eklenir."),
-    "Akdağ çözünme":        ({"akdag_olcum": "cozunme", "tanim": True},
-                             "Akdağ'ın %65'i saf kuru keratin değil, çözünen yün yüzdesiyse (tanım sorusu; laboratuvara "
-                             "sorularak kapatılır, temkinli enküçüğe katılmaz)."),
-    "Akdağ yok":            ({"veri_cikar": ["E01"]}, "Laboratuvarınızın tek verisi hiç kullanılmazsa (sapma bilinmez)."),
+    "Akdağ 48 sa":          ({"akdag_t": 48.0}, "Akdağ'ın %65'i makalede yazan 48 sa ile alınmış olsaydı "
+                             "(laboratuvar overnight ~16 sa dedi)."),
+    "Tam çözünme bilgisi yok": ({"veri_cikar": ["E01b"]}, "Laboratuvarın 'yün tamamen çözünüyor' bilgisi kullanılmazsa."),
+    "Akdağ yok":            ({"veri_cikar": ["E01", "E01b"]},
+                             "Laboratuvarınızın bilgileri (%65 ve tam çözünme) hiç kullanılmazsa (sapma bilinmez)."),
     "SDS fazlası yüksek":   ({"oncul": {"f_sds": ("gamma_ort_sd", (0.25, 0.10))}}, "Bağlı SDS tartının ~%25'i ise."),
     "yavaş çözünme":        ({"oncul": {"k70": ("lognormal", (0.10, 0.8))}}, "Çözünme hızı öncülü yarıya iner."),
     "kayıp ×3":             ({"oncul": {"kd70": ("lognormal", (0.009, 1.0))}}, "Uzun ısıtmada kayıp üç kat hızlı."),
@@ -153,23 +157,26 @@ def saf_verim(th, X: Kosullar):
     return cozunen(th, X) * np.exp(-kd * X.t) * th["q"][:, None] * s
 
 
+SANSURLU = ["ust_sinir", "cozunme_alt"]   # sayı değil sınır bildiren gözlemler (Gauss olabilirliğine girmez)
+
+
 def gozlem_ortalamasi(th, X: Kosullar, olcum: np.ndarray):
-    """Gözlenen yüzde (laboratuvar sapması hariç). olcum: 'cozunme' | 'saf' | 'kuru' (SDS'li ise tartıya SDS girer)."""
+    """Gözlenen yüzde (laboratuvar sapması hariç). olcum: 'cozunme' | 'cozunme_alt' | 'saf' | 'kuru' | 'ust_sinir'
+    (SDS'li gravimetrik ölçümde tartıya keratine bağlı SDS de girer)."""
     y_saf = 100 * saf_verim(th, X)
     y_coz = 100 * cozunen(th, X)
-    sds_tarti = (np.isin(olcum, ["kuru", "kuru_bilinmeyen_tanim", "ust_sinir"]) & X.sds)
+    sds_tarti = (np.isin(olcum, ["kuru", "ust_sinir"]) & X.sds)
     y_kuru = y_saf * np.where(sds_tarti, 1.0 + th["f_sds"][:, None], 1.0)
-    return np.where(olcum == "cozunme", y_coz, y_kuru)
+    return np.where(np.isin(olcum, ["cozunme", "cozunme_alt"]), y_coz, y_kuru)
 
 
 # ── 3. Veri ───────────────────────────────────────────────────────────────────
-def veriyi_oku(kendi_yol: Path | None = KENDI, akdag_olcum=None, veri_ekle=(), veri_cikar=()):
+def veriyi_oku(kendi_yol: Path | None = KENDI, akdag_t=None, veri_ekle=(), veri_cikar=()):
     lit = pd.read_csv(VERI)
     egitim = lit[(lit["modelde"] == "evet") | lit["kod"].isin(veri_ekle)].copy()
     egitim = egitim[~egitim["kod"].isin(veri_cikar)].copy()
-    if akdag_olcum:
-        egitim.loc[egitim["kod"] == "E01", "olcum"] = akdag_olcum
-    egitim["olcum"] = egitim["olcum"].replace({"kuru_bilinmeyen_tanim": "kuru"})
+    if akdag_t:
+        egitim.loc[egitim["kod"].isin(["E01", "E01b"]), "t_sa"] = akdag_t
     egitim["kaynak_turu"] = "literatür"
     kendi = pd.DataFrame()
     if kendi_yol is not None and Path(kendi_yol).exists():
@@ -206,8 +213,12 @@ def log_olabilirlik(th, egitim: pd.DataFrame):
     ll = np.zeros(len(sig2))
     for lab, g in egitim.groupby("laboratuvar").groups.items():
         g = np.asarray(list(g))
-        gauss = g[olcum[g] != "ust_sinir"]
+        gauss = g[~np.isin(olcum[g], SANSURLU)]
         sansur = g[olcum[g] == "ust_sinir"]
+        # Alt sınır (ör. 'yün tamamen çözünüyor'): gözle görülen fiziksel durum; tartı farkı içermediği için
+        # laboratuvar sapması eklenmez. P(çözünen ≥ sınır), sınırın belirsizliği SD kadar.
+        for i in g[olcum[g] == "cozunme_alt"]:
+            ll += norm.logcdf((mu[:, i] - y[i]) / np.sqrt(s2[i]))
         if len(gauss):
             r = y[gauss][None, :] - mu[:, gauss]
             a = (1.0 / s2[gauss]).sum()
@@ -228,7 +239,7 @@ def log_olabilirlik(th, egitim: pd.DataFrame):
 def lab_sapmasi(th, egitim: pd.DataFrame, lab="MAR"):
     """Laboratuvarınızın sapmasının (b_MAR) koşullu ortalaması ve varyansı, her parametre örneği için."""
     sig2 = th["sig_lab"] ** 2 + 1e-9
-    g = egitim.index[(egitim["laboratuvar"] == lab) & (egitim["olcum"] != "ust_sinir")].to_numpy()
+    g = egitim.index[(egitim["laboratuvar"] == lab) & ~egitim["olcum"].isin(SANSURLU)].to_numpy()
     if len(g) == 0:
         return np.zeros_like(sig2), sig2
     X = Kosullar.df_den(egitim.loc[g])
@@ -396,7 +407,7 @@ def izgara() -> pd.DataFrame:
     satir = []
     for T in [50, 55, 60, 65, 70, 75]:
         for t in [4, 6, 8, 12, 16, 20, 24, 36, 48]:
-            for ure in [5, 6, 7, 8]:
+            for ure in [4.5, 5, 6, 7, 8]:
                 for F in [20, 30]:
                     for c in [0.2, 0.41, 0.6, 0.83]:      # 2-ME, M
                         satir.append(dict(yontem="2ME", T_C=T, t_sa=t, ure_M=ure, flotte_mL_g=F, indirgen_M=c, sds=1,
@@ -478,7 +489,7 @@ def beklenen_iyilesme(yk: np.ndarray, en_iyi: float) -> np.ndarray:
 # ── 8. Doğrulama: birini dışarıda bırak ─────────────────────────────────────────
 def loo(egitim, n, tohum):
     satirlar = []
-    for i in egitim.index[egitim["olcum"] != "ust_sinir"]:
+    for i in egitim.index[~egitim["olcum"].isin(SANSURLU)]:
         e = egitim.drop(index=i).reset_index(drop=True)
         s = uydur(e, n=n, tohum=tohum)
         row = egitim.loc[[i]]
@@ -547,18 +558,18 @@ def calistir(arg):
 
     # Referans ve yakın alternatifler
     ref_satir = [
-        dict(ad="Akdağ 2026 tarifi (referans)", yontem="2ME", T_C=70, t_sa=48, ure_M=4.5, flotte_mL_g=30, indirgen_M=0.41,
-             sds=1, sds_g_g=0.96),
-        dict(ad="Akdağ tarifi, 24 sa", yontem="2ME", T_C=70, t_sa=24, ure_M=4.5, flotte_mL_g=30, indirgen_M=0.41, sds=1,
-             sds_g_g=0.96),
+        dict(ad="Akdağ tarifi, 16 sa (şimdiki)", yontem="2ME", T_C=70, t_sa=t_AKDAG, ure_M=4.5, flotte_mL_g=30,
+             indirgen_M=0.41, sds=1, sds_g_g=0.96),
+        dict(ad="Akdağ tarifi, 48 sa (makaledeki)", yontem="2ME", T_C=70, t_sa=48, ure_M=4.5, flotte_mL_g=30,
+             indirgen_M=0.41, sds=1, sds_g_g=0.96),
         dict(ad="Wang 2016 / Bedir 2024 tarifi", yontem="LCYS", T_C=75, t_sa=5, ure_M=8, flotte_mL_g=20,
              indirgen_M=0.165, sds=0, sds_g_g=0),
         dict(ad="Wang tarifi + SDS", yontem="LCYS", T_C=75, t_sa=5, ure_M=8, flotte_mL_g=20, indirgen_M=0.165, sds=1,
              sds_g_g=0.6),
         dict(ad="Trojanowska 2022 sistein", yontem="LCYS", T_C=70, t_sa=24, ure_M=8, flotte_mL_g=20, indirgen_M=0.041,
              sds=1, sds_g_g=0.5),
-        dict(ad="2-ME, 70 °C 12 sa (süre testi)", yontem="2ME", T_C=70, t_sa=12, ure_M=7, flotte_mL_g=20, indirgen_M=0.6,
-             sds=1, sds_g_g=0.6),
+        dict(ad="Akdağ tarifi, 8 sa (süre testi)", yontem="2ME", T_C=70, t_sa=8, ure_M=4.5, flotte_mL_g=30,
+             indirgen_M=0.41, sds=1, sds_g_g=0.96),
     ]
     for ad, r in [("Önerilen: 2-ME", en_iyi["2ME"]), ("Önerilen: L-sistein", en_iyi["LCYS"]),
                   ("Önerilen: L-sistein, SDS'siz", en_iyi["LCYS_sdssiz"])]:
@@ -570,7 +581,7 @@ def calistir(arg):
     # Stres testleri (önerilen koşullarda)
     stres = []
     for ad, (deg, acik) in STRES.items():
-        lit2, eg2, _ = veriyi_oku(Path(arg.kendi) if arg.kendi else KENDI, akdag_olcum=deg.get("akdag_olcum"),
+        lit2, eg2, _ = veriyi_oku(Path(arg.kendi) if arg.kendi else KENDI, akdag_t=deg.get("akdag_t"),
                                   veri_ekle=deg.get("veri_ekle", ()), veri_cikar=deg.get("veri_cikar", ()))
         onc = dict(ONCUL)
         for k, v in deg.get("oncul", {}).items():
@@ -579,15 +590,11 @@ def calistir(arg):
         t2, _ = tahmin(s2, R)
         for _, r in t2.iterrows():
             stres.append(dict(senaryo=ad, aciklama=acik, ad=r["ad"], verim_ort=r["verim_ort"], P_hedef50=r["P_hedef50"],
-                              verim_P10=r["verim_P10"], ess=s2.ess, tanim=bool(deg.get("tanim", False))))
+                              verim_P10=r["verim_P10"], ess=s2.ess))
     stres = pd.DataFrame(stres)
-    st = stres[~stres["tanim"]]
-    temk = st.groupby("ad").agg(P_temkinli=("P_hedef50", "min"), verim_temkinli=("verim_ort", "min"))
+    temk = stres.groupby("ad").agg(P_temkinli=("P_hedef50", "min"), verim_temkinli=("verim_ort", "min"))
     RT = RT.merge(temk, left_on="ad", right_index=True, how="left")
-    RT["en_zayif_senaryo"] = [st.loc[st[st["ad"] == a]["P_hedef50"].idxmin(), "senaryo"] for a in RT["ad"]]
-    tn = stres[stres["tanim"]].set_index("ad")
-    RT["P_akdag_cozunme"] = RT["ad"].map(tn["P_hedef50"])
-    RT["verim_akdag_cozunme"] = RT["ad"].map(tn["verim_ort"])
+    RT["en_zayif_senaryo"] = [stres.loc[stres[stres["ad"] == a]["P_hedef50"].idxmin(), "senaryo"] for a in RT["ad"]]
 
     L = loo(egitim, n=arg.n // 2, tohum=arg.tohum)
     par = ozet_parametre(s)
@@ -595,7 +602,10 @@ def calistir(arg):
     # Süre-sıcaklık eğrileri (şekiller için)
     egriler = []
     for m, r in [("2ME", en_iyi["2ME"]), ("LCYS", en_iyi["LCYS"])]:
-        for Tc in ([50, 65, 70, 75] if m == "2ME" else [60, 65, 70, 75]):
+        taban = [50, 60, 70, 75] if m == "2ME" else [60, 65, 70, 75]
+        if r["T_C"] not in taban:                         # önerilen sıcaklık her zaman çizilsin (şekil 1 gölgesi)
+            taban[int(np.argmin([abs(x - r["T_C"]) for x in taban]))] = int(r["T_C"])
+        for Tc in sorted(taban):
             ts = np.array([1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 30, 36, 42, 48, 60, 72], float)
             K = kosul_tablosu([dict(yontem=m, T_C=Tc, t_sa=x, ure_M=r["ure_M"], flotte_mL_g=r["flotte_mL_g"],
                                     indirgen_M=r["indirgen_M"], sds=r["sds"], sds_g_g=r["sds_g_g"]) for x in ts])
