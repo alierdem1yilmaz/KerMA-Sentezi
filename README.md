@@ -53,6 +53,11 @@ derecesinin otomatik hesabı, hidrojel (Q1/Q2) testleri, karar özeti ve modelin
 Dolu dosya Claude'a gönderildiğinde satırlar aşağıdaki CSV'lere aktarılır. Dosyayı yeniden üretmek ve formülleri
 sınamak için `belgeler/deney_kayit/` (openpyxl ve formulas paketleri gerekir).
 
+**4 koşullu tek sentezli plan için (Aralık 2026):** `kendi_veri/KerMA_4kosul_kayit.xlsx`. Daha sade; sayfalar deney
+sırasını izler: Reçete (tartım, tampon, porsiyon başına MAA, keratin bütçesi), Sentez (başlangıç ve 6 porsiyon), Saflaştırma,
+Ölçümler (NMR derecesi, FTIR, DSC), Hidrojel (Q1/Q2) ve kendiliğinden dolan Özet. Yeniden üretmek ve formülleri sınamak için
+`belgeler/deney_kayit_4kosul/` (openpyxl ve formulas paketleri gerekir).
+
 Elle CSV ile çalışmak isterseniz:
 
 1. `kendi_veri/KerMA_L_sablon.csv` dosyasını `kendi_veri/KerMA_L_satirlari.csv` olarak kopyalayın.
