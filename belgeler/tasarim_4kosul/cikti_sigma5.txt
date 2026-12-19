@@ -1,0 +1,26 @@
+öncül θ: [88.154 -2.211  1.045 -1.386  0.589]  sd: [22.157  0.752  0.367  0.8    0.26 ]
+genlik 4.437270462748664 σ_parti 5.0 ls(log_ml_g) 0.3
+veri yokken: [(np.float64(0.328), np.float64(66.9), np.float64(0.914)), (np.float64(0.362), np.float64(68.5), np.float64(0.932)), (np.float64(0.4), np.float64(70.0), np.float64(0.944)), (np.float64(0.442), np.float64(71.5), np.float64(0.951)), (np.float64(0.488), np.float64(72.9), np.float64(0.955)), (np.float64(0.538), np.float64(74.1), np.float64(0.957)), (np.float64(0.594), np.float64(75.3), np.float64(0.958)), (np.float64(0.656), np.float64(76.4), np.float64(0.958))]
+
+senaryo=sigma5, M=20000
+gerçek optimum yok (hiçbir MAA güvenli değil) %: 19.4
+gerçek optimum MAA dağılımı:
+ count    16114.000
+mean         0.473
+std          0.158
+min          0.100
+10%          0.269
+25%          0.362
+50%          0.442
+75%          0.594
+90%          0.725
+max          0.800
+
+== 5 koşuldan 4'ü
+                         tasarim  öneri başarılı %  öneri yok %  başarısız öneri %  gerçek optimumu bulur %  ±1 adım %  fazla MAA % (başarılıda)  5. sentez ≥55 olasılığı %  önerilen MAA ort.  tahmin hatası (puan)  %95 kapsama  ort. σ_ort 0,2-0,66  4 grubun hepsi ≥55 %  ≥55 grup sayısı                        grup
+       0.44 / 0.49 / 0.54 / 0.59             61.77        28.01              10.22                    13.62      36.42                     13.04                      98.43               0.47                  3.26         0.94                 4.65                 75.56             3.43                     5'ten 4
+       0.44 / 0.49 / 0.54 / 0.66             63.40        25.90              10.70                    14.59      38.45                     11.94                      98.40               0.47                  3.18         0.94                 4.60                 75.45             3.43                     5'ten 4
+       0.44 / 0.49 / 0.59 / 0.66             63.65        25.41              10.94                    14.58      38.40                     12.03                      98.42               0.47                  3.19         0.94                 4.58                 75.69             3.44                     5'ten 4
+       0.44 / 0.54 / 0.59 / 0.66             63.17        25.46              11.36                    14.06      37.80                     12.21                      98.30               0.47                  3.24         0.94                 4.62                 76.29             3.46                     5'ten 4
+       0.49 / 0.54 / 0.59 / 0.66             61.37        25.92              12.71                    12.62      34.75                     13.67                      98.01               0.47                  3.48         0.93                 4.77                 77.85             3.47                     5'ten 4
+0.44 / 0.49 / 0.54 / 0.59 / 0.66             64.10        25.50              10.40                    15.12      39.62                     11.83                      98.47               0.47                  3.09         0.94                 4.49                  8.91             4.31 beşi birden (karşılaştırma)

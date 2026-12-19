@@ -117,6 +117,17 @@ Senaryo büyüklükleri `kerma_model.py` bölüm 0.7c'de (`STRES_TESTLERI`).
 
 Kodda `VARSAYIM` diye işaretli değerler kaynakta yoktur; doğrulanmamış başlangıç değerleridir.
 
+## Dört koşul seçimi (tek sentezli plan, Aralık 2026)
+
+Ekip 4 Ocak'a kadar beş koşuldan dördünü birer kez (tek keratin partisi, koşul başına 0,75 g) deneyecek.
+`belgeler/tasarim_4kosul/tasarim_analizi.py` hangi dördünün seçileceğini ön-sonsal simülasyonla karşılaştırır: modelin
+öncülünden 20 000 gerçek eğri, gerçek parti SD'si 2,5-8 (K8), her koşulda tek sentez, `KerMAGSR` güncellemesi, modelin öneri
+kuralı ve önerinin gerçek eğriyle sınanması. Sonuç: uçlar (0,44 ve 0,66) kalmalı; 1, 2, 4 ve 5. koşullar seçildi.
+
+```bash
+.venv/bin/python belgeler/tasarim_4kosul/tasarim_analizi.py 20000 taban kapsamli   # senaryolar: taban, sigma5, sigma8, yavas
+```
+
 ## İkinci model: koyun yününden keratin ekstraksiyon verimi
 
 KerMA optimizasyonu tek keratin partisiyle yapılmalı. Bunun için `keratin_model.py`, yünden en yüksek saf keratin
