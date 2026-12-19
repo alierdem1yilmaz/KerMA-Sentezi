@@ -203,7 +203,7 @@ h(ws, "A7", "MAA (mmol / mL)")
 h(ws, "B7", 6.714, "sabit", "0.000", "Metakrilik anhidrit: 1,035 g/mL ÷ 154,16 g/mol = 6,714 mmol/mL "
                                     "(kerma_model.py, MAA_MMOL_ML).")
 h(ws, "A8", "Elimizdeki keratin (g)")
-h(ws, "B8", 3.5, "giris", "0.000", "Laboratuvar (19 Aralık 2026): 7 g yünden 3,5 g keratin. Tartıp güncelleyin.")
+h(ws, "B8", 3.5, "giris", "0.000", "Laboratuvar (19 Aralık 2026): Akdağ yöntemiyle elde edilen 3,5 g keratin. Tartıp güncelleyin.")
 h(ws, "A9", "Bu sentezler için gereken (g)")
 h(ws, "B9", f"=SUM(C{REC0}:C{REC0 + 4})", "formul", "0.000")
 h(ws, "A10", "Kalan keratin (g)")
