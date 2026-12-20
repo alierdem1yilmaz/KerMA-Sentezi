@@ -277,7 +277,7 @@ ornek_a = ["ÖRNEK", 1, "19.12.2026", "ad soyad", 0.626, 12.5, 5.0, 9.52, 50.1, 
            "13:15", 3.0, 7.40, 275, 0.439, 740, 0, "keratin tamamen çözündü"]
 for j, v in enumerate(ornek_a, 1):
     h(ws, f"{get_column_letter(j)}7", v, "ornek")
-L0, L1 = 17, 64   # pH kontrol kaydının veri satırları (koşul başına 12)
+L0, L1 = 17, 112   # pH kontrol kaydının veri satırları (koşul başına 24)
 LA, LD, LE = (f"${k}${L0}:${k}${L1}" for k in "ADE")
 for i, ad in enumerate([k[0] for k in KOSULLAR] + [KONTROL]):
     s = 8 + i
@@ -315,19 +315,20 @@ ws["S6"].comment = Comment("Eklenen toplam MAA ÷ tartılan keratin. Modele bu d
 ws["T6"].comment = Comment("B tablosundaki NaOH eklemelerinin toplamı. Beklenen: 5 M ile 740-1110 µL. "
                            "Bu hacim tepkimeyi %6-9 seyreltir.", "KerMA projesi", width=320, height=90)
 
-bolum(ws, "A14", "B. pH kontrol kaydı (her ölçüm bir satır; koşul başına 12 satır)", 22)
+bolum(ws, "A14", "B. pH kontrol kaydı (her ölçüm bir satır; koşul başına 24 satır: 1-15 ekleme, 16-24 tepkime)", 22)
 baslik_satiri(ws, 15, ["Koşul", "Kayıt no", "Saat", "pH (ölçülen)", "Eklenen NaOH (µL)", "pH (ayardan sonra)",
                        "Durum", "Not"])
-ws["C15"].comment = Comment("Önerilen sıklık: ekleme boyunca (ilk 15 dk) her 2-3 dakikada bir; sonraki 1 saatte "
-                            "her 10-15 dakikada; kalan sürede her 30 dakikada.", "KerMA projesi",
-                            width=320, height=100)
+ws["C15"].comment = Comment("Kayıt 1-15: ekleme süresi, dakika başı bir ölçüm. Kayıt 16-24: ekleme bittikten "
+                            "sonraki 3 saat; ilk saatte her 10-15 dakikada, kalan sürede her 30 dakikada "
+                            "yeterli. Kullanmadığınız satırları boş bırakın.", "KerMA projesi",
+                            width=330, height=110)
 ws["D15"].comment = Comment("NaOH eklemeden ÖNCE okunan pH. 9,0'ın altı kırmızı olur.", "KerMA projesi",
                             width=280, height=60)
 for j, v in enumerate(["ÖRNEK", 1, "10:03", 9.05, 120, 9.42, "uygun", "ekleme sürüyor"], 1):
     h(ws, f"{get_column_letter(j)}16", v, "ornek")
 for i, (ad, *_) in enumerate(KOSULLAR):
-    for p in range(1, 13):
-        s = L0 + 12 * i + p - 1
+    for p in range(1, 25):
+        s = L0 + 24 * i + p - 1
         h(ws, f"A{s}", ad, "kosul")
         h(ws, f"B{s}", p, "kosul").alignment = Alignment(horizontal="center")
         for k, bicim in zip("CDEF", [SAAT, "0.00", "0", "0.00"]):
