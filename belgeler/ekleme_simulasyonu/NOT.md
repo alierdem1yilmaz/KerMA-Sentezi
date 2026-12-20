@@ -45,8 +45,24 @@ Bunlar simülasyonun sayılarına değil, denklemlerin yapısına ve basit denge
    | 35 mM | 9,0 → 7,5 |
    | 50 mM | 9,0 → 7,2 |
 
-   Asit yükü 148-222 mM'dir (Koşul 1 → Koşul 5). Yani NaOH'u baştan sona vermeniz gerekir.
-   pH 9,5'ten başlamak karbonat rezervini ~16 mM'den ~44 mM'ye çıkarır.
+   MAA derişimi 148-222 mM'dir (Koşul 1 → Koşul 5). Her MAA molekülü amine eklenirse 1, suda
+   hidroliz olursa 2 asit verdiği için **asit yükü 148-443 mM**, hidroliz ağır basarsa 295-443 mM'dir.
+   Yani NaOH'u baştan sona vermeniz gerekir. pH 9,5'ten başlamak karbonat rezervini ~16 mM'den
+   ~44 mM'ye çıkarır.
+
+   Mutlak olarak: 12,5 mL'de 0,25 M NaHCO₃ = **3,1 mmol** bikarbonat; asit yükü Koşul 1'de
+   1,8-3,7 mmol, Koşul 4'te 2,5-5,0 mmol. Yani toplam asit, elinizdeki bütün bikarbonata eşit
+   ya da ondan fazla.
+
+## 20 Aralık 2026'da gözlenen (bu tahmini doğruluyor)
+
+Dört sentezde de ekleme bitince NaOH kesildi ve 3 saatlik tepkime süresince pH kendi haline bırakıldı.
+Sonuçta pH düştü: Koşul 2'de 3 saat sonunda 7,4'ün **altına** indi; Koşul 1 ise 8,36'da kaldı, çünkü
+eklemenin ortasında yanlışlıkla pH 10,80'e çıkılmış ve kapta fazladan baz kalmıştı. Düşüşün nedeni
+yukarıdaki iki madde: (a) tepkimemiş MAA tepkime süresince hidroliz olmaya devam edip asit üretir,
+(b) pH 6,29 ile 10,17 arasında karbonatın tamponlaması zayıftır, bu yüzden bikarbonat tükenince pH
+9 → 7 aralığından hızla kayar. Bir sonraki sentezde pH, ekleme bitince değil **tepkime boyunca**
+izlenmeli.
 
 ## Düzeltilmek istenirse
 
