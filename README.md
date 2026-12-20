@@ -124,7 +124,9 @@ Kodda `VARSAYIM` diye işaretli değerler kaynakta yoktur; doğrulanmamış baş
 
 ## Dört koşul seçimi (tek sentezli plan, Aralık 2026)
 
-Ekip 4 Ocak'a kadar beş koşuldan dördünü birer kez (tek keratin partisi, koşul başına 0,75 g) deneyecek.
+Ekip 4 Ocak'a kadar beş koşuldan dördünü birer kez (tek keratin partisi, koşul başına 0,625 g keratin + 12,5 mL tampon,
+%5 a/h) deneyecek. Diyaliz 4 gün (su saat başı, 2-3 kat hacimde değişir; çıkış 23 Aralık), liyofilizasyondan çıkış
+26 Aralık, derece ölçümü ¹H NMR (hedef 4 Ocak 2027).
 `belgeler/tasarim_4kosul/tasarim_analizi.py` hangi dördünün seçileceğini ön-sonsal simülasyonla karşılaştırır: modelin
 öncülünden 20 000 gerçek eğri, gerçek parti SD'si 2,5-8 (K8), her koşulda tek sentez, `KerMAGSR` güncellemesi, modelin öneri
 kuralı ve önerinin gerçek eğriyle sınanması. Sonuç: uçlar (0,44 ve 0,66) kalmalı; 1, 2, 4 ve 5. koşullar seçildi.
@@ -132,6 +134,12 @@ kuralı ve önerinin gerçek eğriyle sınanması. Sonuç: uçlar (0,44 ve 0,66)
 ```bash
 .venv/bin/python belgeler/tasarim_4kosul/tasarim_analizi.py 20000 taban kapsamli   # senaryolar: taban, sigma5, sigma8, yavas
 ```
+
+## MAA ekleme düzeni (denendi, doğrulanamadı)
+
+`belgeler/ekleme_simulasyonu/`: MAA'nın porsiyonlu mu damla damla mı ekleneceğini pH ve hidroliz kinetiğiyle
+karşılaştıran betik. **Sonuçları kullanılmıyor:** Akdağ 2026'nın bilinen %57'sini %1,2 tahmin ediyor (keratinin
+tiyol tamponlaması ve CO₂ kaçışı modelde yok). Ayrıntı ve yine de geçerli olan iki sonuç: `belgeler/ekleme_simulasyonu/NOT.md`.
 
 ## İkinci model: koyun yününden keratin ekstraksiyon verimi
 
