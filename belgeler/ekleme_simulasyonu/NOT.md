@@ -54,6 +54,11 @@ Bunlar simülasyonun sayılarına değil, denklemlerin yapısına ve basit denge
    1,8-3,7 mmol, Koşul 4'te 2,5-5,0 mmol. Yani toplam asit, elinizdeki bütün bikarbonata eşit
    ya da ondan fazla.
 
+**21 Aralık 2026 düzeltmesi:** yukarıdaki tampon sayıları aktiflik düzeltmesi olmadan hesaplandı. 50 °C ve
+I ≈ 0,3 M'de pKa2' ≈ 9,75 olur; CO₃²⁻ rezervi pH 9,0'da ~38 mM, 9,5'te ~90 mM'dir ve tablodaki düşüşler daha
+küçüktür. Sonuç değişmez (asit yükü yine bütün tampondan büyük). Ayrıntı ve 20 Aralık NaOH kayıtlarıyla
+doğrulama: `belgeler/sentez_2026-12-20/`.
+
 ## 20 Aralık 2026'da gözlenen (bu tahmini doğruluyor)
 
 Dört sentezde de ekleme bitince NaOH kesildi ve 3 saatlik tepkime süresince pH kendi haline bırakıldı.

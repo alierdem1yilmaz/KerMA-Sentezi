@@ -1,0 +1,5 @@
+kosul,maa_ul,asit_potansiyel_mmol,naoh_damla,naoh_kaydi_eksik,ph_baslangic,ph_ekleme_sonu,naoh_mmol_alt,salinan_yuzde_alt,kalan_mmol_alt,beklenen_son_ph_alt,naoh_mmol_orta,salinan_yuzde_orta,kalan_mmol_orta,beklenen_son_ph_orta,naoh_mmol_ust,salinan_yuzde_ust,kalan_mmol_ust,beklenen_son_ph_ust,olculen_son_ph
+K1,270.0000,3.6256,4.0000,True,9.2000,9.3300,0.6000,11.7073,3.2011,5.6775,0.7000,14.4655,3.1011,5.7483,0.8000,17.2237,3.0011,5.8144,8.3600
+K2,306.0000,4.1090,18.0000,False,9.2600,9.2400,2.7000,66.3561,1.3824,6.7342,3.1500,77.3077,0.9324,7.3070,3.6000,88.2594,0.4824,8.7160,5.9400
+K4,369.0000,4.9549,20.0000,False,9.3000,9.1600,3.0000,64.2067,1.7735,6.3935,3.5000,74.2977,1.2735,6.7418,4.0000,84.3887,0.7735,7.4509,8.0000
+K5,280.0000,3.7598,7.0000,False,9.3600,8.1400,1.0500,50.9374,1.8447,6.0154,1.2250,55.5919,1.6697,6.1136,1.4000,60.2463,1.4947,6.2109,

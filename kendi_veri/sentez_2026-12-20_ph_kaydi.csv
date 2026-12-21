@@ -1,0 +1,38 @@
+kosul,saat,olay,maa_ul,ph_olculen,naoh_damla,ph_sonra,not
+K1,11:32,baslangic,,9.20,,,MAA'dan önce (2-Sentez A bölümü)
+K1,11:32,porsiyon,18,9.14,,,
+K1,11:34,porsiyon,18,8.92,,9.49,NaOH miktarı yazılmamış
+K1,11:36,porsiyon,18,9.23,,,
+K1,11:38,porsiyon,36,8.74,1,10.80,1 damla yazılmış; pH 10.80'e çıkmış
+K1,11:40,porsiyon,36,9.85,,,
+K1,11:41,porsiyon,36,9.60,,,
+K1,11:42,porsiyon,36,9.32,,,
+K1,11:44,porsiyon,36,8.89,1,9.15,
+K1,11:46,porsiyon,36,8.82,2,9.33,2 damla + çok az daha
+K1,14:48,durdurma,,8.36,,7.42,8.36 önceki nottan (Excel'de yalnız 7.42 var)
+K2,11:51,baslangic,,9.26,,,MAA'dan önce (2-Sentez A bölümü)
+K2,11:51,porsiyon,40,9.17,,,
+K2,11:53,porsiyon,40,8.88,1,9.22,
+K2,11:55,porsiyon,40,8.95,2,9.67,
+K2,11:57,porsiyon,40,9.12,,,
+K2,11:59,porsiyon,40,7.56,5,8.78,
+K2,12:02,porsiyon,40,8.16,3,9.08,
+K2,12:03,porsiyon,40,8.16,3,9.15,
+K2,12:05,porsiyon,26,8.44,4,9.24,
+K2,15:07,durdurma,,5.94,,7.37,
+K4,12:11,baslangic,,9.30,,,MAA'dan önce (2-Sentez A bölümü)
+K4,12:11,porsiyon,50,8.91,1,9.03,
+K4,12:13,porsiyon,50,8.70,2,9.11,
+K4,12:15,porsiyon,50,8.71,2,9.19,
+K4,12:17,porsiyon,50,8.64,2,9.06,
+K4,12:19,porsiyon,50,8.17,3,9.13,
+K4,12:22,porsiyon,50,8.55,3,9.07,
+K4,12:24,porsiyon,50,8.45,3,9.06,
+K4,12:26,porsiyon,19,8.23,4,9.16,
+K4,15:27,durdurma,,8.00,,7.39,Excel'de durdurma saati 15:57 yazılmış; pH kaydında 15:27
+K5,12:31,baslangic,,9.36,,,MAA'dan önce (2-Sentez A bölümü)
+K5,12:31,porsiyon,56,9.11,0,9.11,
+K5,12:32,porsiyon,56,7.64,3,9.34,
+K5,12:34,porsiyon,56,8.67,3,9.37,
+K5,12:36,porsiyon,56,8.98,1,9.07,
+K5,12:39,porsiyon,56,8.14,,,döküldü
