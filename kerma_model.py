@@ -372,7 +372,7 @@ def verileri_kategorile(sentez: pd.DataFrame, kendi: pd.DataFrame, hidrojel: pd.
             egitim.append(r)
             kaydet(r, "eğitim", "kendi deney (L)")
 
-    # Jelatin görevleri (yalnız A/B; Kural 4)
+    # Jelatin görevleri (yalnız A/B; Kural 4) EĞRİ BÇİMİ VE ÖLÇEK AKTARIMI İÇİN KULLANILIR RETURN DEF
     gorevler = {}
     for ad, k in BICIM_GOREVLERI.items():
         g = sentez[(sentez["sistem"] == k["sistem"]) & (sentez["olcum"] == k["olcum"])
@@ -425,6 +425,7 @@ def ozellik_ekle(df: pd.DataFrame) -> pd.DataFrame:
     mevcut = df["asit_yuku_orani"] if "asit_yuku_orani" in df else pd.Series(np.nan, index=df.index)
     df["asit_yuku_orani"] = mevcut.where(mevcut.notna(), hesap.where(maa))
     return df
+
 
 
 def tasarim_matrisi(df: pd.DataFrame, ozellikler: list[str]) -> np.ndarray:
@@ -1318,8 +1319,12 @@ def calistir(args) -> None:
     for h, gerekce in haric.items():
         notlar.append(f"{h} öncülden çıkarıldı: {gerekce}.")
     destek = destek[~destek["id"].isin(list(haric))].reset_index(drop=True)
+    # Çıkarılan satır başka bir kategoriden de modele girmesin: NMR kipinde A04 (Jiang 2026, NMR, kalite B)
+    # destekleyici değil eğitim satırı sayılıyordu ve çıkarılmasına rağmen GSR'ye giriyordu (24 Aralık 2026).
+    if len(kat.egitim):
+        kat.egitim = kat.egitim[~kat.egitim["id"].isin(list(haric))].reset_index(drop=True)
     # Kategori kaydı öncülden çıkarılan satırları da göstersin (rapor bölüm 1 ve veri_kategorileri.csv)
-    cikan = kat.kayit["id"].isin(list(haric)) & (kat.kayit["kategori"] == "destekleyici (öncül)")
+    cikan = kat.kayit["id"].isin(list(haric)) & kat.kayit["kategori"].isin(["destekleyici (öncül)", "eğitim"])
     kat.kayit.loc[cikan, "kategori"] = "dışarıda (öncülden çıkarıldı)"
     kat.kayit.loc[cikan, "gerekce"] = kat.kayit.loc[cikan, "id"].map(haric)
     kat.kayit.to_csv(sonuc / "veri_kategorileri.csv", index=False)
