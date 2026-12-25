@@ -141,6 +141,22 @@ kuralı ve önerinin gerçek eğriyle sınanması. Sonuç: uçlar (0,44 ve 0,66)
 karşılaştıran betik. **Sonuçları kullanılmıyor:** Akdağ 2026'nın bilinen %57'sini %1,2 tahmin ediyor (keratinin
 tiyol tamponlaması ve CO₂ kaçışı modelde yok). Ayrıntı ve yine de geçerli olan iki sonuç: `belgeler/ekleme_simulasyonu/NOT.md`.
 
+## Araştırma raporu (TÜBİTAK proje raporu için kaynak belge)
+
+`Araştırma raporu - KerMA sentezi ve keratin ekstraksiyonu optimizasyonu.pdf` (repo kökü): üç modelin
+kuruluşu, deney öncesi öneriler, kısıtlar nedeniyle yapılan uyarlamalar, 20 Aralık 2026 sentezi, pH ve tampon
+analizleri, 19 şekil, yapay zekâ beyan taslağı ve ekip katkı tablosu. `Sonuçlar.pdf` ve keratin PDF'i deney
+öncesi hâlleriyle durur; bu belge onların yerine geçmez.
+
+```bash
+.venv/bin/python belgeler/tubitak_rapor/rapor_uret.py     # girdiler → modeller → şekiller → PDF (~1 dk)
+```
+
+**Ölçüm sonuçlarını girmek için:** `kendi_veri/rapor_girdileri.xlsx` doldurulur (NMR dereceleri ve eksik
+ekstraksiyon bilgileri; ölçülmeyen hücre boş bırakılır), sonra `girdileri_isle.py` → `kerma_model.py --yontem NMR`
+→ `rapor_uret.py`. Şekil 18-19 ölçülen değerlerle, bölüm 5.4 otomatik yorumla dolar. Ayrıntı:
+`belgeler/tubitak_rapor/README.md`.
+
 ## İkinci model: koyun yününden keratin ekstraksiyon verimi
 
 KerMA optimizasyonu tek keratin partisiyle yapılmalı. Bunun için `keratin_model.py`, yünden en yüksek saf keratin

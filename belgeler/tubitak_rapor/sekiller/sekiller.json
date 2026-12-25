@@ -1,0 +1,116 @@
+{
+ "1": {
+  "dosya": "sekil_01_is_akisi.png",
+  "baslik": "Çalışmanın akışı",
+  "altyazi": "Üç model, deneyler ve geri besleme döngüsü.",
+  "nasil": "Oklar bilginin yönünü gösterir. Sağdan sola dönen ok, ölçüm sonuçlarının modeli güncelleyip yeni deney önerileri üretmesidir: döngü böyle kapanır."
+ },
+ "2": {
+  "dosya": "sekil_02_keratin_egitim_verisi.png",
+  "baslik": "Keratin modelinin eğitim verisi",
+  "altyazi": "Literatürden ve laboratuvar yazışmasından gelen verim değerleri, süreye göre.",
+  "nasil": "Her nokta bir yayının bildirdiği verimdir. Dolu noktalar modele girdi; içi boş olanlar yöntem ya da tanım farkı yüzünden yalnız karşılaştırmada kaldı. Noktaların azlığı, modelin neden kimyaya dayanan bir denkleme ihtiyaç duyduğunu gösterir."
+ },
+ "3": {
+  "dosya": "sekil_03_oncul_sonsal.png",
+  "baslik": "Keratin modeli: eğitimden önce ve sonra",
+  "altyazi": "11 parametrenin %80 aralığı; çubuklar her parametrenin kendi öncül genişliğine göre ölçeklendi.",
+  "nasil": "Mavi çubuk gri çubuktan kısaysa model o parametreyi veriden öğrenmiş demektir. Sağdaki yüzde, aralığın ne kadar daraldığını verir. Daralması %0 olanlar (kayıp hızı ve onun sıcaklık duyarlılığı) hâlâ yalnız literatür tahminine dayanıyor; onları ancak kendi deneyleriniz öğretebilir."
+ },
+ "4": {
+  "dosya": "sekil_04_keratin_dogrulama.png",
+  "baslik": "Keratin modelinin doğrulaması",
+  "altyazi": "Her gözlem sırayla çıkarılıp kalan verilerle yeniden tahmin edildi.",
+  "nasil": "Yıldız mavi çubuğun içindeyse model, o sonucu hiç görmeden doğru aralıkta tahmin etmiş demektir. Çubukların genişliği, az veriyle çalışan bir modelin belirsizliğini gösterir."
+ },
+ "5": {
+  "dosya": "sekil_05_sure_sicaklik.png",
+  "baslik": "Verim, süre ve sıcaklık",
+  "altyazi": "Modelin uyguladığımız koşul için verim eğrileri ve ölçtüğümüz değer.",
+  "nasil": "Her eğri bir sıcaklıktır; koyu renk daha sıcak. Sıcak eğrilerin önce yükselip sonra düşmesinin nedeni, uzun ısıtmada kırılan zincirlerin diyalizde kaybolmasıdır. Turuncu yıldız ölçtüğümüz verimdir ve modelin %80 aralığının çok üstündedir; yeşil çizgi, ekstraksiyon çözeltisinde SDS olsaydı modelin ne diyeceğini gösterir. Aradaki fark modelin SDS varsayımından gelir."
+ },
+ "6": {
+  "dosya": "sekil_06_tarif_karsilastirma.png",
+  "baslik": "Tariflerin karşılaştırması",
+  "altyazi": "Modelin her tarif için beklediği saf keratin verimi.",
+  "nasil": "Çubuk beklenen verimi, ince çizgi tek bir partinin %80 aralığını verir. En üstteki yeşil çubuk modelin bizim koşulumuz için beklentisidir; turuncu yıldız ise ölçtüğümüz değer. İkisi arasındaki büyük fark, modelin SDS'siz yolları olduğundan kötü görmesinden kaynaklanıyor: SDS'siz iki literatür tarifi de (en alttaki iki çubuk) aynı nedenle düşük görünüyor."
+ },
+ "7": {
+  "dosya": "sekil_07_gsr_egitim_verisi.png",
+  "baslik": "GSR'nin eğitim verisi",
+  "altyazi": "Jelatin ve KerMA verilerinin MAA-derece haritası.",
+  "nasil": "Yatay eksen logaritmiktir. Jelatin noktaları solda toplanır, KerMA noktaları sağdadır: keratinde aynı dereceye ulaşmak için yaklaşık beş kat daha fazla MAA gerekir. Modelin eğriyi jelatinden aktarması, elde yalnız iki KerMA noktası olmasındandır."
+ },
+ "8": {
+  "dosya": "sekil_08_oncul_kurulus.png",
+  "baslik": "Başlangıç eğrisinin kuruluşu",
+  "altyazi": "Jelatinden aktarılan eğri biçimi ve pH cezasının kalibrasyonu.",
+  "nasil": "Solda: eğrinin biçimi jelatin verisinden gelir, konumu iki KerMA noktasından. Ok, keratinin aynı dereceye ulaşmak için kaç kat fazla MAA istediğini gösterir. Sağda: pH korunmadığında MAA'nın etkisini azaltan çarpan; noktalar bu çarpanın kalibre edildiği jelatin ölçümleridir."
+ },
+ "9": {
+  "dosya": "sekil_09_gsr_dogrulama.png",
+  "baslik": "GSR'nin doğrulaması",
+  "altyazi": "Jelatin verisinde birini dışarıda bırak sınaması.",
+  "nasil": "Her nokta, o ölçüm modelden çıkarıldıktan sonra yapılan tahmindir. Çapraz çizgi kusursuz tahmini gösterir. Kutudaki karşılaştırma önemlidir: GSR katmanı, yalnız doygunluk eğrisine göre hatayı düşürür; ikisi de verilerin ortalamasını söylemekten kat kat iyidir."
+ },
+ "10": {
+  "dosya": "sekil_10_egri_deney_oncesi.png",
+  "baslik": "Deney öncesi derece–MAA eğrisi",
+  "altyazi": "Modelin deneylerden önceki tahmini ve beş önerilen koşul.",
+  "nasil": "Mavi çizgi, pH'ın ekleme boyunca korunduğu durumda beklenen dereceyi verir; turuncu çizgi pH yalnız başta ayarlanırsa ne olacağını. Bandın sağa doğru genişlemesi önemlidir: 0,2 mL/g'nin ötesinde ölçüm yok, oradaki her tahmin bir uzatmadır."
+ },
+ "11": {
+  "dosya": "sekil_11_stres_belirsizlik.png",
+  "baslik": "Stres testleri ve belirsizliğin kaynağı",
+  "altyazi": "Modelin kendi varsayımlarını sınaması.",
+  "nasil": "Solda: modelin bilmediği konular kötü çıkarsa 1. koşulun güveni ne olur. En kısa çubuk 'temkinli güven' olarak raporlanır. Sağda: tek bir partinin belirsizliği üç kaynaktan gelir; en büyük payı olan başlangıç eğrisi, ilk kendi ölçümlerimizle doğrudan küçülecek olan parçadır."
+ },
+ "12": {
+  "dosya": "sekil_12_edinim.png",
+  "baslik": "Edinim puanı ve deney önerileri",
+  "altyazi": "Modelin sıradaki deneyi seçme ölçütü.",
+  "nasil": "Yüksek MAA'da başarı şansı yüksektir ama tasarruf yoktur; düşük MAA'da tersi. Edinim puanı ikisinin çarpımı olduğu için tepe noktası ikisini birden gözeten koşuldur. Yeşil kesikli çizgiler modelin önerdiği üç öğrenme deneyidir."
+ },
+ "13": {
+  "dosya": "sekil_13_tasarim_secimi.png",
+  "baslik": "Dört koşul seçiminin simülasyonu",
+  "altyazi": "Beş koşuldan dördünü seçmenin bilgi kaybı.",
+  "nasil": "Her çubuk bir tasarımın, 20 000 benzetilmiş gerçek eğri üzerinde doğru koşulu önerme oranıdır. Kesikli çizgi beş koşulun tamamıdır. Seçilen tasarımın ona çok yakın olması, malzeme kısıtı yüzünden bir koşul düşürmenin neredeyse bilgi kaybettirmediğini gösterir."
+ },
+ "14": {
+  "dosya": "sekil_14_ph_seyri.png",
+  "baslik": "20 Aralık sentezinde pH seyri",
+  "altyazi": "Dört koşulun ekleme boyunca ölçülen pH değerleri.",
+  "nasil": "Testere dişi deseni her porsiyonun asit üretmesinden, NaOH'un da pH'ı geri çekmesinden gelir. Koşul 4 en düzenli sentezdir: sekiz düzeltmenin sekizi de hedef şeride dönmüştür. Koşul 1'deki yüksek değer ve Koşul 2'deki derin düşüş metinde ayrıca ele alınıyor."
+ },
+ "15": {
+  "dosya": "sekil_15_tampon_egrisi.png",
+  "baslik": "Karbonat tamponunun titrasyon eğrisi",
+  "altyazi": "Sentez ortamının hesaplanan pH–NaOH ilişkisi.",
+  "nasil": "Eğrinin dik olduğu yerde tampon zayıftır ve bir damla pH'ı çok oynatır; pKa₂′ yakınında eğri yatıktır ve aynı damla neredeyse etkisizdir. Hocanın 'bir damlanın etkisi eğimine bağlı' açıklaması tam olarak budur: pH 8,0'da bir damla pH'ı yarım puandan fazla yükseltirken 9,5'te ancak onda bir puan yükseltir."
+ },
+ "16": {
+  "dosya": "sekil_16_damla_hacmi.png",
+  "baslik": "NaOH damla hacminin kayıtlardan bulunması",
+  "altyazi": "Her düzeltme için gereken NaOH, kaydedilen damla sayısına bölündü.",
+  "nasil": "Tek tek değerlerin saçılması beklenen bir durumdur: pH metrenin okuma hatası tek damlalık bir düzeltmede hesabı yüzde kırka kadar oynatır. Önemli olan toplu değerdir ve o, hocanın verdiği aralığın içine düşüyor. İçi boş nokta ölçeğin dışındadır: 'bir damla' yazılan o ekleme gerçekte çok daha büyüktü."
+ },
+ "17": {
+  "dosya": "sekil_17_asit_baz_dengesi.png",
+  "baslik": "Asit-baz dengesi",
+  "altyazi": "Eklenen NaOH, MAA'nın ürettiği asidin ne kadarını karşıladı?",
+  "nasil": "Solda, her koşulda MAA'nın verebileceği asit ile eklenen NaOH karşılaştırılıyor; aradaki fark ekleme bittiğinde kapta kalan asittir ve üç saatlik tepkimede pH'ı düşüren budur. Sağda, bu dengenin öngördüğü son pH ile ölçülen değer var. Koşul 2'nin ölçümü kendi kaydıyla açıklanamıyor."
+ },
+ "18": {
+  "dosya": "sekil_18_model_beklentisi.png",
+  "baslik": "Modelin beklentisi ve ölçülen değerler",
+  "altyazi": "20 Aralık'ta gerçekleşen koşullar için üç senaryo.",
+  "nasil": "Mavi nokta ve kalın çubuk, pH'ın ekleme boyunca korunduğu varsayımına dayanır; turuncu çizgi pH'ın hiç korunmadığı alt sınırdır. İnce dikey çizgi tek bir sentezin %95 aralığıdır ve çok geniştir: ölçülen değerin bu aralığın içine düşmesi, modelin genel seviyeyi doğru kurduğu anlamına gelir."
+ },
+ "19": {
+  "dosya": "sekil_19_guncellenmis_egri.png",
+  "baslik": "NMR sonrası güncellenen eğri",
+  "altyazi": "Kendi ölçümlerimizin modeli nasıl değiştirdiği.",
+  "nasil": "Kesikli çizgi deneylerden önceki eğridir, düz çizgi kendi ölçümlerimiz eklendikten sonraki eğridir. Bandın ölçüm yaptığımız bölgede daralması, modelin bizim verimizden öğrendiğinin doğrudan göstergesidir. Üçgenler modelin bir sonraki tur için önerdiği koşullardır."
+ }
+}
